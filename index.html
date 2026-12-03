@@ -1443,7 +1443,7 @@ window.addEventListener('message', (e) => {
 
 <!-- Mandatory Choose-Name Modal (first login only; no close/cancel - the name is set once at account creation and never editable afterward) -->
 <style>.cn-shimmer{background:linear-gradient(90deg,#4fc3f7 0%,#a855f7 30%,#ef4444 50%,#a855f7 70%,#4fc3f7 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:cnShimmer 3.2s linear infinite}@keyframes cnShimmer{0%{background-position:0% 50%}100%{background-position:250% 50%}}</style>
-<div id='chooseNameModal' style='display:none;position:fixed;inset:0;z-index:200;background:rgba(2,6,18,.94);backdrop-filter:blur(8px);justify-content:center;align-items:center;padding:16px'>
+<div id='chooseNameModal' style='display:none;position:fixed;inset:0;z-index:10060;background:rgba(2,6,18,.94);backdrop-filter:blur(8px);justify-content:center;align-items:center;padding:16px'>
 <div id='chooseNameCard' style='position:relative;background:linear-gradient(180deg,#0d1a33 0%,#070d1c 100%);border:1px solid rgba(0,170,255,.35);border-radius:20px;max-width:440px;width:100%;padding:36px 32px 28px;text-align:center;box-shadow:0 0 0 1px rgba(0,170,255,.08),0 30px 80px rgba(0,0,0,.7),0 0 60px rgba(0,170,255,.12)'>
 <div style='position:absolute;inset:0;border-radius:20px;pointer-events:none;background:radial-gradient(60% 40% at 50% 0%,rgba(0,170,255,.18),transparent 70%)'></div>
 <div style='font-size:.62rem;letter-spacing:4px;color:#5a8ab8;font-weight:800;margin-bottom:10px'>WELCOME TO</div>
