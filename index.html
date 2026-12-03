@@ -239,6 +239,22 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 .mx-funds{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 14px}
 .mx-funds .mx-buy2{margin-left:auto;height:34px;padding:0 16px;border-radius:999px;border:none;background:linear-gradient(#ffe28a,var(--gold) 55%,var(--gold2));color:#251700;font-weight:900;font-size:.74rem;letter-spacing:.1em;box-shadow:0 2px 0 #8a5a00;cursor:pointer}
 .mx-warn{font-size:.72rem;color:#ff8a8a;margin:0 0 10px}
+.mxw-tiles{display:flex;gap:8px;background:#121a35;border:1px solid #2f4574;border-radius:12px;padding:10px}
+.mxw-tile{flex:1;min-width:0;text-align:center;border:1px solid;border-radius:10px;padding:10px 4px}
+.mxw-tl{font-size:.6rem;color:#888;text-transform:uppercase;letter-spacing:1px;white-space:nowrap}
+.mxw-tv{font-size:1.1rem;font-weight:800;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis}
+.mxw-buy{display:block;width:100%;height:42px;margin-top:10px;border-radius:999px;border:none;background:linear-gradient(#ffe28a,var(--gold) 55%,var(--gold2));color:#251700;font-weight:900;font-size:.8rem;letter-spacing:.1em;box-shadow:0 2px 0 #8a5a00;cursor:pointer}
+.mxw-card{position:relative;overflow:hidden;margin-top:12px;padding:14px;border-radius:12px;border:1px solid #2f4574;background:#121a35}
+.mxw-glow{position:absolute;top:0;left:0;right:0;height:2px}
+.mxw-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.mxw-title{font-weight:800;font-size:.85rem;letter-spacing:1px}
+.mxw-pill{font-size:.65rem;color:#9aa8c7;padding:2px 6px;border-radius:4px;border:1px solid;white-space:nowrap}
+.mxw-note{font-size:.68rem;color:#8aa0c8;line-height:1.35;margin:0 0 8px}
+.mxw-h2{font-weight:800;font-size:1rem;margin-bottom:10px}
+.mxw-btn{width:100%;height:42px;margin-top:8px;border-radius:10px;border:1px solid;background:rgba(0,0,0,.25);font-weight:700;font-size:.8rem;cursor:pointer}
+.mxw-max{flex:none;height:46px;padding:0 14px;border-radius:8px;border:1px solid #ff44aa;background:rgba(255,68,170,.15);color:#ff44aa;font-weight:700;font-size:.78rem;cursor:pointer}
+.mxw-scan{height:32px;padding:0 14px;border-radius:999px;border:1px solid #ffd24a;background:rgba(255,210,74,.08);color:#ffd24a;font-weight:700;font-size:.78rem;cursor:pointer}
+#mxRoot .mxw-card #mobileDepAddr,#mxRoot .mxw-card #mobileNftReceivePrincipal{background:rgba(0,0,0,.3)!important;border:1px solid #1a2548!important;border-radius:6px!important;padding:8px 10px!important}
 body.ia-mobile.mx-sheet-open #mobileOverlay{overflow:hidden}
 body.ia-mobile #m-backroom-game{padding:0!important;align-items:stretch!important;justify-content:stretch!important;background:#000!important}
 body.ia-mobile #m-backroom-game>.panel{width:100vw!important;max-width:none!important;height:100vh!important;height:100dvh!important;max-height:none!important;border-radius:0!important;border:none!important;padding:4px 6px!important;box-sizing:border-box!important}
@@ -276,33 +292,42 @@ body.ia-mobile #m-backroom-game>.panel{width:100vw!important;max-width:none!impo
 <button id='mobileConnectBtn' onclick='showConnect()' class='mx-btn solid'>Sign in or create account</button>
 </div>
 <div id='mobileWalletConnected' style='display:none'>
-<div class='mx-bal'><span id='mobileIcpBal'>0.0000</span><span>ICP</span></div>
-<p class='mx-help'>Your arcade deposit in ICP.</p>
-<div class='mx-funds'><span class='mx-chip' title='Tokens'><i class='mx-coin'></i><span id='mxSheetTokens'>0</span>&nbsp;Tokens</span><span class='mx-chip' title='Tickets'>🎟️ <span id='mxSheetTickets'>0</span>&nbsp;Tickets</span><button type='button' class='mx-buy2' onclick='window.buyQuartersPrompt&&window.buyQuartersPrompt()'>BUY TOKENS</button></div>
-<details class='mx-row'><summary>Deposit ICP</summary><div class='mx-in'>
-<p class='mx-help'>Send ICP to this address. Tap it to copy.</p>
-<div id='mobileDepAddr' style='font-size:.55rem;color:#8ab4d8;background:rgba(0,0,0,.4);padding:10px;border-radius:8px;word-break:break-all;cursor:pointer;border:1px solid transparent;transition:all .3s' onclick='navigator.clipboard.writeText(this.textContent);this.style.borderColor="var(--cyan,#00aaff)";this.textContent="Copied!";let t=this.dataset.addr;setTimeout(()=>{this.textContent=t;this.style.borderColor="transparent"},1200)' title='Tap to copy'></div>
-</div></details>
-<details class='mx-row'><summary>Deposit NFTs</summary><div class='mx-in'>
-<p class='mx-help'>Send NFTs to this principal ID. Tap it to copy.</p>
-<p class='mx-warn'>Don't send ICP here. Use Deposit ICP for ICP.</p>
-<div id='mobileNftReceivePrincipal' title='NFT receive principal' style='word-break:break-all;cursor:pointer' onclick='copyPrincipal()'>Sign in to see your NFT receive principal</div>
-<button id='mobileCopyNftPrincipal' onclick='copyPrincipal()' class='mx-btn' style='margin-top:8px;height:40px;font-size:.8rem'>Copy principal</button>
-<button type='button' class='mx-btn' style='margin-top:8px;height:40px;font-size:.8rem;border-color:#22d3ee;color:#22d3ee' onclick='window.openSupportedCollectionsModal&&window.openSupportedCollectionsModal()'>Supported collections</button>
-</div></details>
-<details class='mx-row'><summary>Withdraw ICP</summary><div class='mx-in'>
-<div style='display:flex;gap:8px;margin-bottom:8px'>
-<input id='mobileWdAmt' type='number' min='0' step='0.0001' inputmode='decimal' placeholder='Amount' class='mob-input' style='flex:1;min-width:0'/>
-<button class='mx-max' onclick='var b=Math.max(0,(Number(S.icpBalanceE8s||0)/1e8)-0.0001);document.getElementById("mobileWdAmt").value=b.toFixed(4)'>Max</button>
+<div class='mxw-tiles'>
+<div class='mxw-tile' style='flex:1.5;background:rgba(0,102,255,.08);border-color:#0066ff44'><div class='mxw-tl'>ICP Balance</div><div class='mxw-tv' style='color:#00aaff'><span id='mobileIcpBal'>0.0000</span></div></div>
+<div class='mxw-tile' style='background:rgba(255,215,0,.06);border-color:rgba(255,215,0,.2)'><div class='mxw-tl'>Tokens</div><div class='mxw-tv' style='color:var(--gold)'><span id='mxSheetTokens'>0</span></div></div>
+<div class='mxw-tile' style='background:rgba(139,92,246,.08);border-color:#8b5cf644'><div class='mxw-tl'>Tickets</div><div class='mxw-tv' style='color:#c084fc'><span id='mxSheetTickets'>0</span></div></div>
 </div>
-<input id='mobileWdAddr' type='text' placeholder='Destination address' class='mob-input' style='width:100%;box-sizing:border-box;margin-bottom:10px'/>
-<button onclick='mobileWithdraw()' class='mx-btn'>Withdraw</button>
+<button type='button' class='mxw-buy' onclick='window.buyQuartersPrompt&&window.buyQuartersPrompt()'>BUY TOKENS</button>
+<div class='mxw-card' style='background:linear-gradient(135deg,rgba(0,102,255,.12),rgba(139,92,246,.08));border-color:#0066ff88'><div class='mxw-glow' style='background:linear-gradient(90deg,transparent,#0066ff,#8b5cf6,transparent)'></div>
+<div class='mxw-head'><span style='font-size:1.4rem'>∞</span><span class='mxw-title' style='color:#00aaff'>DEPOSIT ICP</span><span class='mxw-pill' style='background:rgba(0,102,255,.1);border-color:#0066ff44'>Wallet ID</span></div>
+<div class='mxw-note'>For ICP deposits only. Tokens and NFTs go to your Principal ID below.</div>
+<div id='mobileDepAddr' style='font-size:.55rem;color:#8ab4d8;background:rgba(0,0,0,.4);padding:10px;border-radius:8px;word-break:break-all;cursor:pointer;border:1px solid transparent;transition:all .3s' onclick='navigator.clipboard.writeText(this.textContent);this.style.borderColor="var(--cyan,#00aaff)";this.textContent="Copied!";let t=this.dataset.addr;setTimeout(()=>{this.textContent=t;this.style.borderColor="transparent"},1200)' title='Tap to copy'></div>
+<button type='button' class='mxw-btn' style='border-color:#0066ff;color:#00aaff' onclick='copyDepositAddress()'>📋 Copy Wallet ID</button>
+</div>
+<div class='mxw-card' style='background:linear-gradient(135deg,rgba(139,92,246,.12),rgba(255,68,170,.08));border-color:#8b5cf688'><div class='mxw-glow' style='background:linear-gradient(90deg,transparent,#8b5cf6,#ff44aa,transparent)'></div>
+<div class='mxw-head'><span style='font-size:1.4rem'>🔗</span><span class='mxw-title' style='color:#c084fc'>DEPOSIT NFTS</span><span class='mxw-pill' style='background:rgba(139,92,246,.1);border-color:#8b5cf644'>Principal ID</span></div>
+<div class='mxw-note'>For NFTs, and for Tokens sent by other players.<span style='display:block;margin-top:3px;color:#ff6b6b'>(Don't send ICP to this address)</span></div>
+<div id='mobileNftReceivePrincipal' title='NFT receive principal' style='word-break:break-all;cursor:pointer' onclick='copyPrincipal()'>Sign in to see your NFT receive principal</div>
+<div style='display:grid;grid-template-columns:1fr 1fr;gap:8px'>
+<button type='button' id='mobileCopyNftPrincipal' class='mxw-btn' style='border-color:#8b5cf6;color:#c084fc' onclick='copyPrincipal()'>📋 Copy Principal ID</button>
+<button type='button' class='mxw-btn' style='border-color:#22d3ee;color:#22d3ee' onclick='window.openSupportedCollectionsModal&&window.openSupportedCollectionsModal()'>Supported Collections</button>
+</div>
+</div>
+<div class='mxw-card'>
+<div class='mxw-h2' style='color:#ff44aa'>Send ICP</div>
+<div style='display:flex;gap:8px;margin-bottom:8px'>
+<input id='mobileWdAmt' type='number' min='0' step='0.0001' inputmode='decimal' placeholder='Amount (ICP)' class='mob-input' style='flex:1;min-width:0'/>
+<button type='button' class='mxw-max' onclick='var b=Math.max(0,(Number(S.icpBalanceE8s||0)/1e8)-0.0001);document.getElementById("mobileWdAmt").value=b.toFixed(4)'>MAX</button>
+</div>
+<input id='mobileWdAddr' type='text' placeholder='Receiving Address' class='mob-input' style='width:100%;box-sizing:border-box;margin-bottom:6px' autocomplete='off' autocapitalize='off' spellcheck='false'/>
+<div class='mxw-note' style='margin:0 0 8px'>0.0001 ICP network fee applies</div>
+<button type='button' onclick='mobileWithdraw()' class='mxw-btn' style='margin-top:0;width:auto;padding:0 22px;border-color:#22d3ee;color:#22d3ee'>Send</button>
 <div id='mobileWdRes' style='font-size:.78rem;margin-top:8px;color:var(--dim)'></div>
-</div></details>
-<details class='mx-row'><summary>My NFTs</summary><div class='mx-in'>
+</div>
+<div class='mxw-card'>
+<div style='display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px'><div class='mxw-h2' style='color:#ffd24a;margin:0'>My NFTs</div><button type='button' onclick='mobileScanWalletNfts(this)' class='mxw-scan'>Scan</button></div>
 <div id='mobileNftGrid' style='display:grid;grid-template-columns:repeat(3,1fr);gap:8px'></div>
-<button onclick='mobileScanWalletNfts(this)' class='mx-btn gold' style='margin-top:10px'>Scan my NFTs</button>
-</div></details>
+</div>
 </div>
 </section>
 </div>
