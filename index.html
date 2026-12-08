@@ -1687,10 +1687,6 @@ window.addEventListener('message', (e) => {
 </div>
 <div id='principalAcctStatus'></div>
 </div>
-<div id='nftSalesSection' style='display:none;background:rgba(192,132,252,.05);border:1px solid rgba(192,132,252,.25);border-radius:16px;padding:18px 20px;margin-bottom:18px'>
-<div style='font-size:.78rem;font-weight:800;color:#c084fc;letter-spacing:3px;margin-bottom:12px'>RECENT NFT SALES</div>
-<div id='nftSalesList' style='display:grid;gap:6px'></div>
-</div>
 <div id='earningsTaxNotice' style='background:rgba(255,215,0,.03);border:1px solid rgba(255,215,0,.12);border-radius:10px;padding:12px 14px;margin:6px 0 28px;font-size:.72rem;color:#8aa0c8;line-height:1.6'>
 <b style='color:#ffd700'>Tax notice:</b> creators are responsible for their own tax reporting. Infinity Arcade provides no tax advice and does not determine your obligations.
 </div>
@@ -1736,118 +1732,6 @@ window.addEventListener('message', (e) => {
 <div id='daoLotteryStatusPanel'></div>
 <div id='daoTrSources'></div>
 <div id='daoTrGov'></div>
-</div>
-</section>
-
-<!-- ====== DAO TREASURY (Admin) ====== -->
-<section class='view' id='view-dao-treasury' style='position:relative;overflow-y:auto;background:#06080f'>
-<div style='max-width:900px;margin:0 auto;padding:10px 20px 60px'>
-<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;padding-top:10px'>
-<div>
-<h1 style='margin:0;font-size:1.6rem;color:#ffd700;letter-spacing:3px'>DAO TREASURY</h1>
-<p style='margin:4px 0 0;font-size:.75rem;color:#5a7a9a'>Admin control center - revenue tracking, burn, and transfers</p>
-</div>
-<button onclick='loadDaoTreasuryAdmin()' style='padding:6px 14px;background:rgba(255,215,0,.08);border:1px solid rgba(255,215,0,.3);border-radius:8px;color:#ffd700;font-weight:700;font-size:.75rem;cursor:pointer'>Refresh</button>
-</div>
-
-<!-- Current Balances -->
-<div style='display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:20px'>
-<div style='background:rgba(255,215,0,.06);border:1px solid rgba(255,215,0,.2);border-radius:12px;padding:18px'>
-<div style='font-size:.65rem;letter-spacing:2px;color:#ffd700;margin-bottom:10px'>CURRENT BALANCES</div>
-<div style='display:flex;justify-content:space-between;margin-bottom:6px'>
-<span style='color:#8899aa;font-size:.8rem'>Tokens</span>
-<span id='daoTrsTokens' style='color:#ffd700;font-weight:bold;font-size:1.1rem'>--</span>
-</div>
-<div style='display:flex;justify-content:space-between'>
-<span style='color:#8899aa;font-size:.8rem'>Tickets</span>
-<span id='daoTrsTickets' style='color:#88ccff;font-weight:bold;font-size:1.1rem'>--</span>
-</div>
-</div>
-<div style='background:rgba(34,197,94,.06);border:1px solid rgba(34,197,94,.2);border-radius:12px;padding:18px'>
-<div style='font-size:.65rem;letter-spacing:2px;color:#22c55e;margin-bottom:10px'>LIFETIME IN</div>
-<div style='display:flex;justify-content:space-between;margin-bottom:6px'>
-<span style='color:#8899aa;font-size:.8rem'>Tokens Received</span>
-<span id='daoTrsLifeTokensIn' style='color:#22c55e;font-weight:bold;font-size:1.1rem'>--</span>
-</div>
-<div style='display:flex;justify-content:space-between'>
-<span style='color:#8899aa;font-size:.8rem'>Tickets Received</span>
-<span id='daoTrsLifeTicketsIn' style='color:#22c55e;font-weight:bold;font-size:1.1rem'>--</span>
-</div>
-</div>
-</div>
-
-<div style='display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:20px'>
-<div style='background:rgba(239,68,68,.06);border:1px solid rgba(239,68,68,.2);border-radius:12px;padding:18px'>
-<div style='font-size:.65rem;letter-spacing:2px;color:#ef4444;margin-bottom:10px'>LIFETIME OUT (LOTTERY)</div>
-<div style='display:flex;justify-content:space-between;margin-bottom:6px'>
-<span style='color:#8899aa;font-size:.8rem'>Tokens Paid</span>
-<span id='daoTrsLifeTokensOut' style='color:#ef4444;font-weight:bold;font-size:1.1rem'>--</span>
-</div>
-<div style='display:flex;justify-content:space-between'>
-<span style='color:#8899aa;font-size:.8rem'>Tickets Paid</span>
-<span id='daoTrsLifeTicketsOut' style='color:#ef4444;font-weight:bold;font-size:1.1rem'>--</span>
-</div>
-</div>
-<div style='background:rgba(255,100,0,.06);border:1px solid rgba(255,100,0,.2);border-radius:12px;padding:18px'>
-<div style='font-size:.65rem;letter-spacing:2px;color:#ff6400;margin-bottom:10px'>ADMIN BURNED</div>
-<div style='display:flex;justify-content:space-between;margin-bottom:6px'>
-<span style='color:#8899aa;font-size:.8rem'>Tokens Burned</span>
-<span id='daoTrsLifeTokensBurned' style='color:#ff6400;font-weight:bold;font-size:1.1rem'>--</span>
-</div>
-<div style='display:flex;justify-content:space-between'>
-<span style='color:#8899aa;font-size:.8rem'>Tickets Burned</span>
-<span id='daoTrsLifeTicketsBurned' style='color:#ff6400;font-weight:bold;font-size:1.1rem'>--</span>
-</div>
-</div>
-</div>
-
-<!-- Revenue by Source -->
-<div style='background:rgba(167,139,250,.06);border:1px solid rgba(167,139,250,.2);border-radius:12px;padding:18px;margin-bottom:20px'>
-<div style='font-size:.65rem;letter-spacing:2px;color:#a78bfa;margin-bottom:12px'>REVENUE BY SOURCE</div>
-<div id='daoTrsRevenueSources' style='font-size:.8rem;color:#8899aa'>Click Refresh to load</div>
-</div>
-
-<!-- Recent Lottery History -->
-<div style='background:rgba(255,215,0,.04);border:1px solid rgba(255,215,0,.15);border-radius:12px;padding:18px;margin-bottom:20px'>
-<div style='font-size:.65rem;letter-spacing:2px;color:#ffd700;margin-bottom:12px'>RECENT LOTTERY PAYOUTS</div>
-<div id='daoTrsLotteryHistory' style='font-size:.8rem;color:#8899aa'>Click Refresh to load</div>
-</div>
-
-<!-- Admin Controls -->
-<div style='background:rgba(239,68,68,.06);border:1px solid rgba(239,68,68,.2);border-radius:12px;padding:18px;margin-bottom:20px'>
-<div style='font-size:.65rem;letter-spacing:2px;color:#ef4444;margin-bottom:12px'>ADMIN CONTROLS</div>
-
-<div style='display:grid;grid-template-columns:repeat(2,1fr);gap:12px'>
-<!-- Burn Tokens -->
-<div style='background:rgba(0,0,0,.2);border-radius:8px;padding:12px'>
-<div style='font-size:.7rem;color:#ffd700;font-weight:700;margin-bottom:6px'>Burn Tokens</div>
-<div style='display:flex;gap:4px'><input type='number' id='daoTrsBurnTokenAmt' placeholder='Amount' min='1' style='flex:1;padding:4px 8px;background:rgba(0,0,0,.3);border:1px solid rgba(255,215,0,.2);border-radius:6px;color:#fff;font-size:.75rem'/><button onclick='adminBurnDaoTokensFn()' style='padding:4px 10px;background:rgba(239,68,68,.15);border:1px solid #ef4444;border-radius:6px;color:#ef4444;font-size:.7rem;font-weight:700;cursor:pointer'>Burn</button></div>
-</div>
-
-<!-- Burn Tickets -->
-<div style='background:rgba(0,0,0,.2);border-radius:8px;padding:12px'>
-<div style='font-size:.7rem;color:#88ccff;font-weight:700;margin-bottom:6px'>Burn Tickets</div>
-<div style='display:flex;gap:4px'><input type='number' id='daoTrsBurnTicketAmt' placeholder='Amount' min='1' style='flex:1;padding:4px 8px;background:rgba(0,0,0,.3);border:1px solid rgba(136,204,255,.2);border-radius:6px;color:#fff;font-size:.75rem'/><button onclick='adminBurnDaoTicketsFn()' style='padding:4px 10px;background:rgba(239,68,68,.15);border:1px solid #ef4444;border-radius:6px;color:#ef4444;font-size:.7rem;font-weight:700;cursor:pointer'>Burn</button></div>
-</div>
-
-<!-- Transfer Tokens -->
-<div style='background:rgba(0,0,0,.2);border-radius:8px;padding:12px'>
-<div style='font-size:.7rem;color:#ffd700;font-weight:700;margin-bottom:6px'>Transfer Tokens to Player</div>
-<input type='text' id='daoTrsTransferTokenDest' placeholder='Principal ID' style='width:100%;padding:4px 8px;background:rgba(0,0,0,.3);border:1px solid rgba(255,215,0,.2);border-radius:6px;color:#fff;font-size:.7rem;margin-bottom:4px;box-sizing:border-box'/>
-<div style='display:flex;gap:4px'><input type='number' id='daoTrsTransferTokenAmt' placeholder='Amount' min='1' style='flex:1;padding:4px 8px;background:rgba(0,0,0,.3);border:1px solid rgba(255,215,0,.2);border-radius:6px;color:#fff;font-size:.75rem'/><button onclick='adminTransferDaoTokensFn()' style='padding:4px 10px;background:rgba(34,197,94,.15);border:1px solid #22c55e;border-radius:6px;color:#22c55e;font-size:.7rem;font-weight:700;cursor:pointer'>Send</button></div>
-</div>
-
-<!-- Transfer Tickets -->
-<div style='background:rgba(0,0,0,.2);border-radius:8px;padding:12px'>
-<div style='font-size:.7rem;color:#88ccff;font-weight:700;margin-bottom:6px'>Transfer Tickets to Player</div>
-<input type='text' id='daoTrsTransferTicketDest' placeholder='Principal ID' style='width:100%;padding:4px 8px;background:rgba(0,0,0,.3);border:1px solid rgba(136,204,255,.2);border-radius:6px;color:#fff;font-size:.7rem;margin-bottom:4px;box-sizing:border-box'/>
-<div style='display:flex;gap:4px'><input type='number' id='daoTrsTransferTicketAmt' placeholder='Amount' min='1' style='flex:1;padding:4px 8px;background:rgba(0,0,0,.3);border:1px solid rgba(136,204,255,.2);border-radius:6px;color:#fff;font-size:.75rem'/><button onclick='adminTransferDaoTicketsFn()' style='padding:4px 10px;background:rgba(34,197,94,.15);border:1px solid #22c55e;border-radius:6px;color:#22c55e;font-size:.7rem;font-weight:700;cursor:pointer'>Send</button></div>
-</div>
-</div>
-
-<div id='daoTrsAdminStatus' style='margin-top:8px;font-size:.75rem'></div>
-</div>
-
 </div>
 </section>
 
@@ -2142,10 +2026,7 @@ window.addEventListener('message', (e) => {
 
 <button class='btn' onclick='adminAwardDevBadge()' style='font-size:.7rem;padding:4px 10px;border-color:#22c55e;color:#22c55e'>Award Game Contributor Badge</button>
 <button class='btn' onclick='adminAwardArtistBadge()' style='font-size:.7rem;padding:4px 10px;border-color:#a855f7;color:#a855f7'>Award Artist Badge</button>
-<button class='btn' onclick='adminRevokeBadge()' style='font-size:.7rem;padding:4px 10px;border-color:#ef4444;color:#ef4444'>Revoke Badge</button>
 
-<button class='btn' onclick='showView("dao-treasury");loadDaoTreasuryAdmin()' style='font-size:.7rem;padding:4px 10px;border-color:#a78bfa;color:#a78bfa'>DAO Treasury</button>
-<button id='treasurySweepBtn' class='btn' onclick='adminSweepMainToOperating()' style='font-size:.7rem;padding:4px 10px;border-color:#22c55e;color:#22c55e'>Sweep Main → Ops</button>
 </div>
 </div>
 
@@ -6797,7 +6678,6 @@ function backendIdl({IDL}){
     getOfficialCollection:IDL.Func([IDL.Text],[IDL.Opt(IDL.Record({id:IDL.Text,name:IDL.Text,description:IDL.Text,creator:IDL.Principal,imageUrls:IDL.Vec(IDL.Text),nftIds:IDL.Vec(IDL.Nat),ticketCost:IDL.Nat,totalSupply:IDL.Nat,abilities:IDL.Vec(IDL.Tuple(IDL.Text,IDL.Text)),createdAt:IDL.Int}))],['query']),
     getNftAbilities:IDL.Func([IDL.Nat],[IDL.Vec(IDL.Tuple(IDL.Text,IDL.Text))],['query']),
     // Creator earnings: claim UI stays conservative and mirrors the backend manual claim flow.
-    getArtistRoyaltyInfo:IDL.Func([IDL.Principal],[IDL.Record({balance:IDL.Nat,history:IDL.Vec(IDL.Tuple(IDL.Text,IDL.Nat,IDL.Int))})],['query']),
     getDaoDashboard:IDL.Func([],[IDL.Record({treasuryTokens:IDL.Nat,treasuryTickets:IDL.Nat,jackpotTokens:IDL.Nat,jackpotTickets:IDL.Nat,totalGashaponContributors:IDL.Nat,totalOfficialCollections:IDL.Nat,totalUserMintedNfts:IDL.Nat})],['query']),
     // Legacy compatibility surface: getRevenueSplitConfig keeps old field names
     // such as collectionDaoShare and userMintDaoShare for stale/deployed Candid
@@ -6857,7 +6737,6 @@ function backendIdl({IDL}){
     adminSetGameCompatibility:IDL.Func([IDL.Text,IDL.Text],[Result],[]),adminSetGameTier:IDL.Func([IDL.Text,IDL.Text],[Result],[]),
     adminRelistGame:IDL.Func([IDL.Text],[Result],[]),
     adminDeleteGamePermanently:IDL.Func([IDL.Text],[Result],[]),
-    requestGameRemoval:IDL.Func([IDL.Text],[Result],[]),
     getGameSubmissions:IDL.Func([],[IDL.Vec(GameSubmission)],['query']),
     adminGetAllGames:IDL.Func([],[IDL.Vec(GameSubmission)],[]),
     adminRetireBreaker:IDL.Func([IDL.Text,IDL.Principal],[IDL.Variant({ok:IDL.Text,err:IDL.Text})],[]),
@@ -6928,7 +6807,6 @@ function backendIdl({IDL}){
     getAdminAuditLog:IDL.Func([],[IDL.Vec(IDL.Tuple(IDL.Text,IDL.Principal,IDL.Nat,IDL.Int))],['query']),
     awardDevContributorBadge:IDL.Func([IDL.Principal,IDL.Text],[Result],[]),
     awardArtistContributorBadge:IDL.Func([IDL.Principal],[Result],[]),
-    revokeBadge:IDL.Func([IDL.Text],[Result],[]),
     getGamerBadges:IDL.Func([IDL.Principal],[IDL.Vec(IDL.Record({id:IDL.Text,badgeType:IDL.Text,owner:IDL.Principal,gameId:IDL.Opt(IDL.Text),votingPower:IDL.Nat,soulbound:IDL.Bool,createdAt:IDL.Int}))],['query']),
     createForumThread:IDL.Func([IDL.Text,IDL.Text,IDL.Text,IDL.Opt(IDL.Text),IDL.Text],[Result],[]),
     getForumThreads:IDL.Func([IDL.Text],[IDL.Vec(IDL.Record({id:IDL.Text,section:IDL.Text,title:IDL.Text,body:IDL.Text,image:IDL.Opt(IDL.Text),author:IDL.Principal,authorName:IDL.Text,createdAt:IDL.Int,replies:IDL.Vec(IDL.Record({id:IDL.Text,threadId:IDL.Text,body:IDL.Text,image:IDL.Opt(IDL.Text),author:IDL.Principal,authorName:IDL.Text,createdAt:IDL.Int,parentReplyId:IDL.Opt(IDL.Text)})),deleted:IDL.Bool}))],['query']),
@@ -6943,7 +6821,6 @@ function backendIdl({IDL}){
     getDaoVeteranPoints:IDL.Func([IDL.Principal],[IDL.Nat],['query']),
     getDaoTreasury:IDL.Func([],[IDL.Record({tokens:IDL.Nat,tickets:IDL.Nat})],['query']),
     getDaoRevenueBreakdown:IDL.Func([],[IDL.Record({revenueBySource:IDL.Vec(IDL.Tuple(IDL.Text,IDL.Nat,IDL.Nat)),lifetimeTokensIn:IDL.Nat,lifetimeTicketsIn:IDL.Nat,lifetimeTokensOut:IDL.Nat,lifetimeTicketsOut:IDL.Nat})],['query']),
-    getDaoTreasuryFull:IDL.Func([],[IDL.Record({currentTokens:IDL.Nat,currentTickets:IDL.Nat,lifetimeTokensIn:IDL.Nat,lifetimeTicketsIn:IDL.Nat,lifetimeTokensOut:IDL.Nat,lifetimeTicketsOut:IDL.Nat,lifetimeTokensBurned:IDL.Nat,lifetimeTicketsBurned:IDL.Nat,revenueBySource:IDL.Vec(IDL.Tuple(IDL.Text,IDL.Nat,IDL.Nat)),recentLotteryHistory:IDL.Vec(IDL.Tuple(IDL.Int,IDL.Text,IDL.Vec(IDL.Text),IDL.Nat))})],['query']),
     adminAddGame:IDL.Func([IDL.Text,IDL.Text,IDL.Text,IDL.Text,IDL.Text,IDL.Text,IDL.Principal,IDL.Text,IDL.Bool,IDL.Vec(IDL.Text),IDL.Text,IDL.Nat,IDL.Text,IDL.Nat],[IDL.Variant({ok:IDL.Text,err:IDL.Text})],[]),
     adminSetNftCanisterId:IDL.Func([IDL.Text],[IDL.Variant({ok:IDL.Text,err:IDL.Text})],[]),
     getNftCanisterId:IDL.Func([],[IDL.Text],['query']),
@@ -6959,10 +6836,6 @@ function backendIdl({IDL}){
     adminWithdrawShowroomTreasury:IDL.Func([IDL.Record({owner:IDL.Principal,subaccount:IDL.Opt(IDL.Vec(IDL.Nat8))}),IDL.Nat],[ResultNat],[]),
     getShowroomTreasuryBalance:IDL.Func([],[ResultNat],[]),
     adminWithdrawOperatingTreasuryToAccountId:IDL.Func([IDL.Text,IDL.Nat],[ResultNat],[]),
-    adminBurnDaoTokens:IDL.Func([IDL.Nat],[IDL.Variant({ok:IDL.Nat,err:IDL.Text})],[]),
-    adminBurnDaoTickets:IDL.Func([IDL.Nat],[IDL.Variant({ok:IDL.Nat,err:IDL.Text})],[]),
-    adminTransferDaoTokens:IDL.Func([IDL.Principal,IDL.Nat],[IDL.Variant({ok:IDL.Nat,err:IDL.Text})],[]),
-    adminTransferDaoTickets:IDL.Func([IDL.Principal,IDL.Nat],[IDL.Variant({ok:IDL.Nat,err:IDL.Text})],[]),
     setGameTier:IDL.Func([IDL.Text,IDL.Text],[Result],[]),
     setGameUrl:IDL.Func([IDL.Text,IDL.Text],[Result],[]),
     buyStandardBadge:IDL.Func([],[Result],[]),
@@ -7003,7 +6876,6 @@ function backendIdl({IDL}){
     adminRunLottery:IDL.Func([],[Result],[]),
     getTreasuryBalance:IDL.Func([],[IDL.Record({balanceE8s:IDL.Nat,reservedE8s:IDL.Nat,outstandingTokens:IDL.Nat,withdrawableE8s:IDL.Nat,tokenLiabilityE8s:IDL.Nat,royaltyLiabilityE8s:IDL.Nat,refundLiabilityE8s:IDL.Nat,ticketPoolLiabilityE8s:IDL.Nat,ticketHolderLiabilityE8s:IDL.Nat,backedTicketPoolTickets:IDL.Nat,safetyBufferE8s:IDL.Nat})],[]),
     getTreasuryLaneSnapshot:IDL.Func([],[IDL.Record({protectedAccountId:IDL.Text,operatingAccountId:IDL.Text,protectedBalanceE8s:IDL.Nat,operatingBalanceE8s:IDL.Nat,backendSafeWithdrawableE8s:IDL.Nat,protectedReservedE8s:IDL.Nat,operatingIncludedInBacking:IDL.Bool,operatingIncludedInBackendSafeMath:IDL.Bool})],[]),
-    adminSweepMainToOperating:IDL.Func([],[ResultNat],[]),
     adminWithdrawTreasury:IDL.Func([IDL.Principal,IDL.Nat],[ResultNat],[]),
   });
 }
@@ -10243,7 +10115,6 @@ async function renderRoyaltiesDash(){
     console.warn('Unable to load tip earnings data', e);
     const tipEl=document.getElementById('tipEarningsBalance'); if(tipEl) tipEl.textContent = 'Unavailable';
   }
-  loadNftSalesHistory();
   renderAutoPayoutPanel();
 }
 
@@ -10362,25 +10233,6 @@ async function claimCreatorEarnings(){
   }
 }
 
-async function loadNftSalesHistory(){
-  const sec=document.getElementById('nftSalesSection'), list=document.getElementById('nftSalesList');
-  if(!sec||!list||!S.connected) return;
-  try{
-    const be=await getBackendActor();
-    const info=await be.getArtistRoyaltyInfo(S.principal);
-    const rows=[...(info.history||[])].reverse().slice(0,50);
-    if(!rows.length){ sec.style.display='none'; return; }
-    list.innerHTML=rows.map(([source,amt,ts])=>{
-      const date=new Date(Number(ts)/1e6).toLocaleDateString();
-      return `<div style='display:flex;justify-content:space-between;align-items:center;gap:10px;background:rgba(10,20,40,.5);border:1px solid rgba(192,132,252,.15);border-radius:9px;padding:9px 14px'>
-        <span style='flex:1;min-width:0;font-size:.78rem;color:#d8c8f8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'>${escHtml(source||'NFT sale')}</span>
-        <span style='font-size:.72rem;color:#5a7a9a'>${escHtml(date)}</span>
-        <span style='font-weight:800;color:#c084fc;font-size:.8rem'>+${(Number(amt)/1e8).toFixed(4)} ICP</span>
-      </div>`;
-    }).join('');
-    sec.style.display='';
-  }catch(e){ console.warn('NFT sales history unavailable',e); sec.style.display='none'; }
-}
 // Only gaming reward sources are allowed in DAO dashboard/treasury revenue tables.
 // Non-gaming platform revenue may remain in legacy logs/IDL, but it must not be
 // presented as DAO reward funding unless Jay explicitly re-approves it later.
@@ -10444,159 +10296,6 @@ async function loadDaoDashboard(){
   return renderDaoTreasuryOverview();
 }
 // Retired dashboard loader: it called backend functions that never existed. Kept disconnected for the dead-code sweep.
-// === DAO TREASURY ADMIN ===
-async function loadDaoTreasuryAdmin(){
-  if(!isAdmin()) return;
-  try{
-    const be=await getBackendActor(true);
-    const d=await be.getDaoTreasuryFull();
-
-    // Current balances
-    qs('daoTrsTokens').textContent=Number(d.currentTokens).toLocaleString();
-    qs('daoTrsTickets').textContent=Number(d.currentTickets).toLocaleString();
-
-    // Lifetime in
-    qs('daoTrsLifeTokensIn').textContent=Number(d.lifetimeTokensIn).toLocaleString();
-    qs('daoTrsLifeTicketsIn').textContent=Number(d.lifetimeTicketsIn).toLocaleString();
-
-    // Lifetime out
-    qs('daoTrsLifeTokensOut').textContent=Number(d.lifetimeTokensOut).toLocaleString();
-    qs('daoTrsLifeTicketsOut').textContent=Number(d.lifetimeTicketsOut).toLocaleString();
-
-    // Burned
-    qs('daoTrsLifeTokensBurned').textContent=Number(d.lifetimeTokensBurned).toLocaleString();
-    qs('daoTrsLifeTicketsBurned').textContent=Number(d.lifetimeTicketsBurned).toLocaleString();
-
-    // Gaming-funded DAO rewards by source
-    const srcEl=document.getElementById('daoTrsRevenueSources');
-    if(srcEl){
-      const sources=(d.revenueBySource||[]).filter(([src])=>Object.prototype.hasOwnProperty.call(DAO_GAMING_REWARD_SOURCE_LABELS, src));
-      if(sources.length===0){
-        srcEl.innerHTML='<div style="color:#3d6090">No gaming-funded DAO rewards tracked yet</div>';
-      } else {
-        srcEl.innerHTML='<table style="width:100%;border-collapse:collapse">'+
-          '<tr style="border-bottom:1px solid rgba(167,139,250,.2)">'+
-          '<th style="text-align:left;padding:4px 8px;color:#a78bfa;font-size:.7rem">Gaming Source</th>'+
-          '<th style="text-align:right;padding:4px 8px;color:#ffd700;font-size:.7rem">Tokens</th>'+
-          '<th style="text-align:right;padding:4px 8px;color:#88ccff;font-size:.7rem">Tickets</th></tr>'+
-          sources.map(([src,tok,tix])=>
-            `<tr style="border-bottom:1px solid rgba(255,255,255,.03)"><td style="padding:4px 8px;font-size:.75rem;color:#c0c8d8">${DAO_GAMING_REWARD_SOURCE_LABELS[src]}</td><td style="text-align:right;padding:4px 8px;font-size:.75rem;color:#ffd700">${Number(tok).toLocaleString()}</td><td style="text-align:right;padding:4px 8px;font-size:.75rem;color:#88ccff">${Number(tix).toLocaleString()}</td></tr>`
-          ).join('')+'</table>';
-      }
-    }
-
-    // Lottery history
-    const histEl=document.getElementById('daoTrsLotteryHistory');
-    if(histEl){
-      const hist=d.recentLotteryHistory||[];
-      const typeColors={'token':'#ffd700','ticket':'#88ccff','game-boost':'#22c55e','nft-boost':'#f472b6'};
-      const lotteryRows=[...hist].reverse().map(([ts,ltype,winners,prize])=>{
-        const date=new Date(Number(ts)/1e6).toLocaleString();
-        const color=typeColors[ltype]||'#a78bfa';
-        return `<div style='background:rgba(10,20,40,.6);border:1px solid #1a2848;border-radius:8px;padding:8px 12px;margin-bottom:6px'>
-          <div style='display:flex;justify-content:space-between;align-items:center'>
-            <span style='font-size:.68rem;font-weight:800;color:${color};letter-spacing:1px'>${ltype.toUpperCase()}</span>
-            <span style='font-size:.65rem;color:#3d6090'>${date}</span>
-          </div>
-          <div style='font-size:.72rem;color:#8090b0;margin-top:2px'>Per winner: <b style='color:${color}'>${Number(prize).toLocaleString()}</b> &middot; ${(winners||[]).length} winner${(winners||[]).length!==1?'s':''}</div>
-        </div>`;
-      });
-      const jackpotRows=(await loadRecentTicketJackpotHistory(be,10)).map(formatTicketJackpotHistoryRow);
-      const rows=[...jackpotRows,...lotteryRows].slice(0,10);
-      histEl.innerHTML=rows.length?rows.join(''):'<div style="color:#3d6090">No lottery draws or ticket jackpot wins yet</div>';
-    }
-
-  }catch(e){
-    console.error('DAO Treasury admin error:',e);
-  }
-}
-
-async function adminBurnDaoTokensFn(){
-  if(!isAdmin()) return;
-  const amt=parseInt(document.getElementById('daoTrsBurnTokenAmt')?.value);
-  if(!amt||amt<=0){alert('Enter amount');return;}
-  if(!confirm('Burn '+amt+' tokens from DAO treasury?')) return;
-  const st=document.getElementById('daoTrsAdminStatus');
-  if(st) st.innerHTML='<span style="color:var(--cyan)">Burning...</span>';
-  try{
-    const be=await getBackendActor(true);
-    const r=await be.adminBurnDaoTokens(BigInt(amt));
-    if(r.ok!==undefined){
-      if(st) st.innerHTML='<span style="color:var(--green)">Burned '+amt+' tokens. Remaining: '+Number(r.ok).toLocaleString()+'</span>';
-      document.getElementById('daoTrsBurnTokenAmt').value='';
-      loadDaoTreasuryAdmin();
-    } else {
-      if(st) st.innerHTML='<span style="color:#ef4444">'+escHtml(safeUserErrorMessage(r.err,'admin action'))+'</span>';
-    }
-  }catch(e){if(st) st.innerHTML='<span style="color:#ef4444">'+escHtml(safeUserErrorMessage(e,'admin action'))+'</span>'; }
-}
-
-async function adminBurnDaoTicketsFn(){
-  if(!isAdmin()) return;
-  const amt=parseInt(document.getElementById('daoTrsBurnTicketAmt')?.value);
-  if(!amt||amt<=0){alert('Enter amount');return;}
-  if(!confirm('Burn '+amt+' tickets from DAO treasury?')) return;
-  const st=document.getElementById('daoTrsAdminStatus');
-  if(st) st.innerHTML='<span style="color:var(--cyan)">Burning...</span>';
-  try{
-    const be=await getBackendActor(true);
-    const r=await be.adminBurnDaoTickets(BigInt(amt));
-    if(r.ok!==undefined){
-      if(st) st.innerHTML='<span style="color:var(--green)">Burned '+amt+' tickets. Remaining: '+Number(r.ok).toLocaleString()+'</span>';
-      document.getElementById('daoTrsBurnTicketAmt').value='';
-      loadDaoTreasuryAdmin();
-    } else {
-      if(st) st.innerHTML='<span style="color:#ef4444">'+escHtml(safeUserErrorMessage(r.err,'admin action'))+'</span>';
-    }
-  }catch(e){if(st) st.innerHTML='<span style="color:#ef4444">'+escHtml(safeUserErrorMessage(e,'admin action'))+'</span>'; }
-}
-
-async function adminTransferDaoTokensFn(){
-  if(!isAdmin()) return;
-  const dest=document.getElementById('daoTrsTransferTokenDest')?.value?.trim();
-  const amt=parseInt(document.getElementById('daoTrsTransferTokenAmt')?.value);
-  if(!dest){alert('Enter a principal ID');return;}
-  if(!amt||amt<=0){alert('Enter amount');return;}
-  if(!confirm('Transfer '+amt+' tokens from DAO to '+dest+'?')) return;
-  const st=document.getElementById('daoTrsAdminStatus');
-  if(st) st.innerHTML='<span style="color:var(--cyan)">Transferring...</span>';
-  try{
-    const be=await getBackendActor(true);
-    const r=await be.adminTransferDaoTokens(Principal.fromText(dest),BigInt(amt));
-    if(r.ok!==undefined){
-      if(st) st.innerHTML='<span style="color:var(--green)">Sent '+amt+' tokens. DAO remaining: '+Number(r.ok).toLocaleString()+'</span>';
-      document.getElementById('daoTrsTransferTokenAmt').value='';
-      document.getElementById('daoTrsTransferTokenDest').value='';
-      loadDaoTreasuryAdmin();
-    } else {
-      if(st) st.innerHTML='<span style="color:#ef4444">'+escHtml(safeUserErrorMessage(r.err,'admin action'))+'</span>';
-    }
-  }catch(e){if(st) st.innerHTML='<span style="color:#ef4444">'+escHtml(safeUserErrorMessage(e,'admin action'))+'</span>'; }
-}
-
-async function adminTransferDaoTicketsFn(){
-  if(!isAdmin()) return;
-  const dest=document.getElementById('daoTrsTransferTicketDest')?.value?.trim();
-  const amt=parseInt(document.getElementById('daoTrsTransferTicketAmt')?.value);
-  if(!dest){alert('Enter a principal ID');return;}
-  if(!amt||amt<=0){alert('Enter amount');return;}
-  if(!confirm('Transfer '+amt+' tickets from DAO to '+dest+'?')) return;
-  const st=document.getElementById('daoTrsAdminStatus');
-  if(st) st.innerHTML='<span style="color:var(--cyan)">Transferring...</span>';
-  try{
-    const be=await getBackendActor(true);
-    const r=await be.adminTransferDaoTickets(Principal.fromText(dest),BigInt(amt));
-    if(r.ok!==undefined){
-      if(st) st.innerHTML='<span style="color:var(--green)">Sent '+amt+' tickets. DAO remaining: '+Number(r.ok).toLocaleString()+'</span>';
-      document.getElementById('daoTrsTransferTicketAmt').value='';
-      document.getElementById('daoTrsTransferTicketDest').value='';
-      loadDaoTreasuryAdmin();
-    } else {
-      if(st) st.innerHTML='<span style="color:#ef4444">'+escHtml(safeUserErrorMessage(r.err,'admin action'))+'</span>';
-    }
-  }catch(e){if(st) st.innerHTML='<span style="color:#ef4444">'+escHtml(safeUserErrorMessage(e,'admin action'))+'</span>'; }
-}
-
 function renderDevDash(){ renderDevDashAsync().catch(e=>console.warn('Dev dashboard failed',e)); }
 // Session #3: game metrics only, all from the backend (no localStorage stats, no money).
 // Session #3 phase 2: creator Details editor (description, category, detail checkboxes).
@@ -10720,7 +10419,7 @@ async function renderDevDashAsync(){
     ${isShow(s)&&s.status==='live'&&(!spotFull||(boostOf.get(s.id)||0)>Date.now())?`<button onclick='devBoostGame(${JSON.stringify(s.id)})' style="font-size:.6rem;padding:3px 10px;background:rgba(255,215,0,.1);border:1px solid rgba(255,215,0,.45);border-radius:5px;color:#ffd700;cursor:pointer">⚡ Boost</button>`:''}
     ${isShow(s)&&s.paysTickets&&s.status==='live'?`<button onclick='devFundTickets(${JSON.stringify(s.id)})' style="font-size:.6rem;padding:3px 10px;background:rgba(57,255,20,.08);border:1px solid rgba(57,255,20,.4);border-radius:5px;color:#39ff14;cursor:pointer">🎟️ Fund Tickets</button>`:''}
     <button onclick='openDevGameDetails(${JSON.stringify(s.id)})' style="font-size:.6rem;padding:3px 10px;background:rgba(0,170,255,.1);border:1px solid rgba(0,170,255,.4);border-radius:5px;color:#00aaff;cursor:pointer">Details</button>
-    ${s.status==='live'?`<button onclick='devRequestRemoval(${JSON.stringify(s.id)})' style="font-size:.55rem;padding:2px 7px;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.3);border-radius:5px;color:#ef4444;cursor:pointer">Request Removal</button>`:''}</div>
+    </div>
   </div>`;
   const ticketExtra=s=>{const r=raw.get(s.id)||0,b=backed.get(s.id)||0; return ` · 🎟️ Paid out to players <b style="color:#39ff14">${Math.max(0,r-b).toLocaleString()}</b> · In pool <b style="color:#c084fc">${b.toLocaleString()}</b>`;};
   const section=(title,color,count,body,empty)=>`<div style="background:rgba(0,0,0,.3);border:1px solid ${color}22;border-radius:12px;padding:14px 16px;margin-bottom:14px">
@@ -10737,18 +10436,6 @@ async function renderDevDashAsync(){
     section('🪙 SHOWROOM · NON-TICKET GAMES','#8bb4ff',nonTicket.length,nonTicket.map(s=>gameRow(s)).join(''),'No Non-Ticket games yet')+
     section('🎮 THE BACK','#c084fc',back.length,back.map(s=>gameRow(s)).join(''),'No games in The Back yet')+
     section('🕳️ BLACKHOLE','#ff44aa',holesSorted.length,holesSorted.map(holeRow).join(''),'No Blackhole links yet');
-}
-
-async function devRequestRemoval(gameId){
-  if(!S.connected) return showConnect();
-  if(!await arcadeConfirm('Request Game Removal','Are you sure you want to request removal of this game?<br><br><span style="color:#ef4444">Submission fees are non-refundable. Your game stays live until admin confirms.</span>')) return;
-  try{
-    const be=await getBackendActor(true);
-    const r=await be.requestGameRemoval(gameId);
-    if(r.err) return arcadeAlert('Error',escHtml(safeUserErrorMessage(r.err,'arcade action')));
-    arcadeAlert('Removal Requested',r.ok||'Removal request submitted. Admin will process it.');
-    renderDevDash();
-  }catch(e){arcadeAlert('Error',escHtml(safeUserErrorMessage(e,'arcade action')));}
 }
 
 // Auto-fill principal on submit form
@@ -12784,31 +12471,6 @@ async function loadTreasuryInfo(){
   }catch(_e){if(el) el.innerHTML=renderBackendSlicePending('Treasury details are unavailable right now. Deposit targets remain visible; admin actions stay disabled.');setTreasuryActionAvailability(false);setTreasurySweepAvailability(false);}
 }
 
-async function adminSweepMainToOperating(){
-  if(!isAdmin()) return;
-  const statusEl=document.getElementById('withdrawStatus');
-  try{
-    const be=await getBackendActor(true);
-    if(!backendMethodAvailable(be,'adminSweepMainToOperating')){
-      if(statusEl) statusEl.innerHTML=renderBackendSlicePending('Sweep Main → Ops is disabled because the matching backend update method is not installed yet.');
-      setTreasurySweepAvailability(false);
-      return;
-    }
-    const confirmed=await arcadeConfirm('Sweep Main Bucket','Move all recoverable ICP from the legacy main bucket into Operating Treasury so the clean treasury balance is the withdrawable one?');
-    if(!confirmed) return;
-    if(statusEl) statusEl.innerHTML='<span style="color:var(--cyan)">Sweeping legacy main bucket...</span>';
-    const r=await be.adminSweepMainToOperating();
-    if(r.ok!==undefined){
-      const amt=(Number(r.ok)/1e8).toFixed(4);
-      if(statusEl) statusEl.innerHTML='<span style="color:var(--green)">Swept '+amt+' ICP from legacy main bucket into Operating Treasury.</span>';
-      loadTreasuryInfo();
-      loadTreasuryStats();
-    } else {
-      if(statusEl) statusEl.innerHTML='<span style="color:#ef4444">'+escHtml(safeUserErrorMessage(r.err||'Sweep was rejected by the backend.','treasury sweep'))+'</span>';
-    }
-  }catch(_e){if(statusEl) statusEl.innerHTML=renderBackendSlicePending('Sweep could not be started. Backend treasury update methods are pending or unavailable.');}
-}
-
 async function adminWithdrawTreasury(){
   if(!isAdmin()) return;
   const amtStr=document.getElementById('withdrawAmountIcp')?.value;
@@ -12926,19 +12588,6 @@ async function adminAwardArtistBadge(){
   }catch(e){alert(safeUserErrorMessage(e,'wallet action'));}
 }
 
-
-async function adminRevokeBadge(){
-  if(!isAdmin()) return;
-  const badgeId=prompt('Badge ID to revoke (e.g. badge-1):');
-  if(!badgeId) return;
-  if(!confirm('Revoke badge '+badgeId+'? This cannot be undone.')) return;
-  try{
-    const be=await getBackendActor(true);
-    const r=await be.revokeBadge(badgeId);
-    if(r.ok) alert(r.ok);
-    else alert(safeUserErrorMessage(r.err,'admin action'));
-  }catch(e){alert(safeUserErrorMessage(e,'wallet action'));}
-}
 
 // ─── Level Colors & Badge System ───
 const LEVEL_COLORS = {
@@ -17337,17 +16986,17 @@ function closeNftDetail(){
   ['arcadeButtonHit',arcadeButtonHit],['renderPayoutLadder',renderPayoutLadder],['loadPayoutConfig',loadPayoutConfig],['hydratePayoutConfigAdmin',hydratePayoutConfigAdmin],['saveGamePayoutConfig',saveGamePayoutConfig],['saveGameTicketJackpotConfig',saveGameTicketJackpotConfig],['insertCoin',insertCoin],['buyGame',buyGame],['submitLatestScoreAndClose',submitLatestScoreAndClose],['forceCloseArcadeSession',forceCloseArcadeSession],['openCategoryPage',openCategoryPage],
 
   ['dismissJackpot',dismissJackpot],
-  ['approvalColor',approvalColor],['approvalButtons',approvalButtons],['castApprovalVote',castApprovalVote],['handleHostedThumbnailUpload',handleHostedThumbnailUpload],['handleSubmissionThumbUpload',handleSubmissionThumbUpload],['refreshBackSubmissionFeeDisplay',refreshBackSubmissionFeeDisplay],['handleSubmissionZipSelect',handleSubmissionZipSelect],['renderPendingSubmissionsByTier',renderPendingSubmissionsByTier],['downloadPendingZipUpload',downloadPendingZipUpload],['approveSubmission',approveSubmission],['submitBackGame',submitBackGame],['submitShowroomGame',submitShowroomGame],['fetchHoleSubmissions',fetchHoleSubmissions],['fetchNewestHoleSubmissions',fetchNewestHoleSubmissions],['fetchTopHoleSubmissions',fetchTopHoleSubmissions],['fetchMyHoleSubmissions',fetchMyHoleSubmissions],['submitHoleLink',submitHoleLink],['deleteHoleSubmission',deleteHoleSubmission],['setHoleLegendary',setHoleLegendary],['canModerateHoleSubmission',canModerateHoleSubmission],['normalizeHoleSubmission',normalizeHoleSubmission],['renderHole',renderHole],['renderHoleCard',renderHoleCard],['handleHoleSubmit',handleHoleSubmit],['closeBlackholeAdminPanel',closeBlackholeAdminPanel],['openBlackholeAdminPanel',openBlackholeAdminPanel],['handleBlackholeOpen',handleBlackholeOpen],['handleHoleVote',handleHoleVote],['handleHoleDelete',handleHoleDelete],['handleHoleLegendaryToggle',handleHoleLegendaryToggle],['openBackroomGame',openBackroomGame],['openGameDetails',openGameDetails],['openTipModal',openTipModal],['setTokenTipAmount',setTokenTipAmount],['confirmTokenTip',confirmTokenTip],['galleryNav',galleryNav],['galleryGoTo',galleryGoTo],['renderBackroom',renderBackroom],['renderShowroom',renderShowroom],['renderDevDash',renderDevDash],['renderRoyaltiesDash',renderRoyaltiesDash],['claimCreatorEarnings',claimCreatorEarnings],['claimCategoryUi',claimCategoryUi],['claimTipEarningsUi',claimTipEarningsUi],['loadDaoDashboard',loadDaoDashboard],['devRequestRemoval',devRequestRemoval],['getGameApprovals',getGameApprovals],['getMyVote',getMyVote],['refreshGameVoteCache',refreshGameVoteCache],['doIILogin',doIILogin],['closeGameModal',closeGameModal],['closeArcadeSessionWindowOrModal',closeArcadeSessionWindowOrModal],['hideGameChrome',hideGameChrome],['showGameChrome',showGameChrome],['startGamepadForwarding',startGamepadForwarding],['stopGamepadForwarding',stopGamepadForwarding],['getKeyMap',getKeyMap],['saveKeyMap',saveKeyMap],['openInputConfig',openInputConfig],['showCfgTab',showCfgTab],['startKeyBind',startKeyBind],['startPadBind',startPadBind],['resetInputConfig',resetInputConfig],['toggleFaq',toggleFaq],['filterFaq',filterFaq],['openArcadeBot',openArcadeBot],['arcadeBotAsk',arcadeBotAsk],['adminAddMod',adminAddMod],['adminRemoveMod',adminRemoveMod],['loadModeratorsFromChain',loadModeratorsFromChain],
+  ['approvalColor',approvalColor],['approvalButtons',approvalButtons],['castApprovalVote',castApprovalVote],['handleHostedThumbnailUpload',handleHostedThumbnailUpload],['handleSubmissionThumbUpload',handleSubmissionThumbUpload],['refreshBackSubmissionFeeDisplay',refreshBackSubmissionFeeDisplay],['handleSubmissionZipSelect',handleSubmissionZipSelect],['renderPendingSubmissionsByTier',renderPendingSubmissionsByTier],['downloadPendingZipUpload',downloadPendingZipUpload],['approveSubmission',approveSubmission],['submitBackGame',submitBackGame],['submitShowroomGame',submitShowroomGame],['fetchHoleSubmissions',fetchHoleSubmissions],['fetchNewestHoleSubmissions',fetchNewestHoleSubmissions],['fetchTopHoleSubmissions',fetchTopHoleSubmissions],['fetchMyHoleSubmissions',fetchMyHoleSubmissions],['submitHoleLink',submitHoleLink],['deleteHoleSubmission',deleteHoleSubmission],['setHoleLegendary',setHoleLegendary],['canModerateHoleSubmission',canModerateHoleSubmission],['normalizeHoleSubmission',normalizeHoleSubmission],['renderHole',renderHole],['renderHoleCard',renderHoleCard],['handleHoleSubmit',handleHoleSubmit],['closeBlackholeAdminPanel',closeBlackholeAdminPanel],['openBlackholeAdminPanel',openBlackholeAdminPanel],['handleBlackholeOpen',handleBlackholeOpen],['handleHoleVote',handleHoleVote],['handleHoleDelete',handleHoleDelete],['handleHoleLegendaryToggle',handleHoleLegendaryToggle],['openBackroomGame',openBackroomGame],['openGameDetails',openGameDetails],['openTipModal',openTipModal],['setTokenTipAmount',setTokenTipAmount],['confirmTokenTip',confirmTokenTip],['galleryNav',galleryNav],['galleryGoTo',galleryGoTo],['renderBackroom',renderBackroom],['renderShowroom',renderShowroom],['renderDevDash',renderDevDash],['renderRoyaltiesDash',renderRoyaltiesDash],['claimCreatorEarnings',claimCreatorEarnings],['claimCategoryUi',claimCategoryUi],['claimTipEarningsUi',claimTipEarningsUi],['loadDaoDashboard',loadDaoDashboard],['getGameApprovals',getGameApprovals],['getMyVote',getMyVote],['refreshGameVoteCache',refreshGameVoteCache],['doIILogin',doIILogin],['closeGameModal',closeGameModal],['closeArcadeSessionWindowOrModal',closeArcadeSessionWindowOrModal],['hideGameChrome',hideGameChrome],['showGameChrome',showGameChrome],['startGamepadForwarding',startGamepadForwarding],['stopGamepadForwarding',stopGamepadForwarding],['getKeyMap',getKeyMap],['saveKeyMap',saveKeyMap],['openInputConfig',openInputConfig],['showCfgTab',showCfgTab],['startKeyBind',startKeyBind],['startPadBind',startPadBind],['resetInputConfig',resetInputConfig],['toggleFaq',toggleFaq],['filterFaq',filterFaq],['openArcadeBot',openArcadeBot],['arcadeBotAsk',arcadeBotAsk],['adminAddMod',adminAddMod],['adminRemoveMod',adminRemoveMod],['loadModeratorsFromChain',loadModeratorsFromChain],
   ['showTab',showTab],['renderNftShop',renderNftShop],['renderCollection',renderCollection],['renderCollectionPage',()=>window.renderCollectionPage&&window.renderCollectionPage()],['showCollectionNftDetail',showCollectionNftDetail],['setProfilePfpFromCollectionNft',setProfilePfpFromCollectionNft],['openQuickListNftPopup',openQuickListNftPopup],['quickListOwnedNft',quickListOwnedNft],['withdrawNft',withdrawNft],
 
   ['showProfileModal',showProfileModal],['pickAvatarNft',pickAvatarNft],['saveProfile',saveProfile],['closeProfileModal',closeProfileModal],
   ['filterPlayers',filterPlayers],['openVeteranPortal',openVeteranPortal],['openForumSection',openForumSection],['closeForumSection',closeForumSection],['buyVpNft',buyVpNft],['openThreadDetail',openThreadDetail],['closeThreadDetail',closeThreadDetail],['scanForumUpdates',scanForumUpdates],['renderProfileView',renderProfileView],['openProfileEdit',openProfileEdit],['closeProfileEdit',closeProfileEdit],['saveProfileEdit',saveProfileEdit],['pickEditAvatar',pickEditAvatar],['submitChosenName',submitChosenName],['removeProfilePfp',removeProfilePfp],['closeShowroomEdit',closeShowroomEdit],['saveShowroomEdit',saveShowroomEdit],['toggleShowroomNft',toggleShowroomNft],['viewPublicProfile',viewPublicProfile],['registerPublicPresence',registerPublicPresence],['adminUnban',adminUnban],['renderBanList',renderBanList],['showBanUserModal',showBanUserModal],['showNewPostForm',showNewPostForm],['hideNewPostForm',hideNewPostForm],['submitForumPost',submitForumPost],['submitReply',submitReply],['toggleNestedReplies',toggleNestedReplies],['toggleNestedReplyBox',toggleNestedReplyBox],['deletePost',deletePost],['deleteReply',deleteReply],['adminAddMod',adminAddMod],['adminRemoveMod',adminRemoveMod],['renderModList',renderModList],['adminAddBoost',adminAddBoost],['renderBoostList',renderBoostList],['quickBoostGame',quickBoostGame],['openDaoView',openDaoView],['closeDaoView',closeDaoView],['showDaoRestricted',showDaoRestricted],['openDaoSection',openDaoSection],['closeDaoSection',closeDaoSection],['renderDaoPage',renderDaoPage],['openDaoProposals',openDaoProposals],['closeDaoProposals',closeDaoProposals],['renderDaoThreadList',renderDaoThreadList],['closeDaoThreadDetail',closeDaoThreadDetail],['showDaoNewThread',showDaoNewThread],['hideDaoNewThread',hideDaoNewThread],['submitDaoThread',submitDaoThread],['openDaoThread',openDaoThread],['submitDaoReply',submitDaoReply],['deleteDaoPost',deleteDaoPost],['deleteDaoReply',deleteDaoReply],['renderDaoMain',renderDaoMain],['rescanEditProfileNfts',rescanEditProfileNfts],['showCreateProposal',showCreateProposal],['hideCreateProposal',hideCreateProposal],['submitProposal',submitProposal],['castVote',castVote],['viewProposal',viewProposal],['submitProposalReply',submitProposalReply],['deleteProposal',deleteProposal],['saveAdminResponse',saveAdminResponse],['removeAdminResponse',removeAdminResponse],['previewProposalImages',previewProposalImages],['removeProposalImage',removeProposalImage],['viewProposalImage',viewProposalImage],
-  ['updateProfileDisplay',updateProfileDisplay],['uploadGamePreview',uploadGamePreview],['uploadGameToChain',uploadGameToChain],['setUploadGameTier',setUploadGameTier],['updateUploadGameActionBtnVisibility',updateUploadGameActionBtnVisibility],['updateShowSubMonetizationUi',updateShowSubMonetizationUi],['adminSetPendingGamePricing',adminSetPendingGamePricing],['submitGameNavigate',submitGameNavigate],['refreshAdminPendingSubmissionSelect',refreshAdminPendingSubmissionSelect],['loadAdminPendingSubmissionTarget',loadAdminPendingSubmissionTarget],['useAdminPendingThumbnail',useAdminPendingThumbnail],['swapAdminPendingThumbnail',swapAdminPendingThumbnail],['handleAdminPendingThumbnailSwap',handleAdminPendingThumbnailSwap],['clearAdminPendingSubmissionPicker',clearAdminPendingSubmissionPicker],['refreshAdminGameUpdateSelect',refreshAdminGameUpdateSelect],['loadAdminGameUpdateTarget',loadAdminGameUpdateTarget],['selectAdminGameUpdateTarget',selectAdminGameUpdateTarget],['adminSuspendGame',adminSuspendGame],['adminRelistGame',adminRelistGame],['adminDeleteGamePermanently',adminDeleteGamePermanently],['loadTreasuryInfo',loadTreasuryInfo],['fillMaxTreasuryWithdraw',fillMaxTreasuryWithdraw],['adminWithdrawTreasury',adminWithdrawTreasury],['copyCommonOperatingWithdrawAddress',copyCommonOperatingWithdrawAddress],['loadDaoTreasuryAdmin',loadDaoTreasuryAdmin],['adminBurnDaoTokensFn',adminBurnDaoTokensFn],['adminBurnDaoTicketsFn',adminBurnDaoTicketsFn],['adminTransferDaoTokensFn',adminTransferDaoTokensFn],['adminTransferDaoTicketsFn',adminTransferDaoTicketsFn],['adminAwardDevBadge',adminAwardDevBadge],['adminAwardArtistBadge',adminAwardArtistBadge],['adminRevokeBadge',adminRevokeBadge],['checkJackpotNotifications',checkJackpotNotifications],['showJackpotPopup',showJackpotPopup],['openCollectionBrowser',openCollectionBrowser],['openCollectionManager',openCollectionManager],['recoverNftFind',recoverNftFind],['recoverNftPick',recoverNftPick],['recoverNftSend',recoverNftSend],['uploadRunKeyGenerate',uploadRunKeyGenerate],['updateUploadTicketSetupVisibility',updateUploadTicketSetupVisibility],['gamePlacementChanged',gamePlacementChanged],['saveGamePlacement',saveGamePlacement],['renderGamePlacementPanel',renderGamePlacementPanel],['uploadGameTypeChanged',uploadGameTypeChanged],['adminChangeGameType',adminChangeGameType],['chooseNameUpdateCount',chooseNameUpdateCount],['adminEditPendingNftPrice',adminEditPendingNftPrice],['openCollectionPricing',openCollectionPricing],['colPricingFillAll',colPricingFillAll],['colPricingSave',colPricingSave],['colPricingClear',colPricingClear],['adminToggleNftGrail',adminToggleNftGrail],['adminToggleSpotlight',adminToggleSpotlight],['adminEditNftPrice',adminEditNftPrice],['adminEditNftAbility',adminEditNftAbility],['adminClearNftAbility',adminClearNftAbility],['openAbilityPicker',openAbilityPicker],['applyAbilityToTokens',applyAbilityToTokens],['clearAbilityFromTokens',clearAbilityFromTokens],['colMgrSelectAll',colMgrSelectAll],['colMgrDeselectAll',colMgrDeselectAll],['colMgrAssignSelected',colMgrAssignSelected],['openDisabledAbilities',openDisabledAbilities],['toggleAbilityState',toggleAbilityState],['adminCreateCollection',adminCreateCollection],['adminLoadCollections',adminLoadCollections],['adminMintCollection',adminMintCollection],['adminDeleteCol',adminDeleteCol],
+  ['updateProfileDisplay',updateProfileDisplay],['uploadGamePreview',uploadGamePreview],['uploadGameToChain',uploadGameToChain],['setUploadGameTier',setUploadGameTier],['updateUploadGameActionBtnVisibility',updateUploadGameActionBtnVisibility],['updateShowSubMonetizationUi',updateShowSubMonetizationUi],['adminSetPendingGamePricing',adminSetPendingGamePricing],['submitGameNavigate',submitGameNavigate],['refreshAdminPendingSubmissionSelect',refreshAdminPendingSubmissionSelect],['loadAdminPendingSubmissionTarget',loadAdminPendingSubmissionTarget],['useAdminPendingThumbnail',useAdminPendingThumbnail],['swapAdminPendingThumbnail',swapAdminPendingThumbnail],['handleAdminPendingThumbnailSwap',handleAdminPendingThumbnailSwap],['clearAdminPendingSubmissionPicker',clearAdminPendingSubmissionPicker],['refreshAdminGameUpdateSelect',refreshAdminGameUpdateSelect],['loadAdminGameUpdateTarget',loadAdminGameUpdateTarget],['selectAdminGameUpdateTarget',selectAdminGameUpdateTarget],['adminSuspendGame',adminSuspendGame],['adminRelistGame',adminRelistGame],['adminDeleteGamePermanently',adminDeleteGamePermanently],['loadTreasuryInfo',loadTreasuryInfo],['fillMaxTreasuryWithdraw',fillMaxTreasuryWithdraw],['adminWithdrawTreasury',adminWithdrawTreasury],['copyCommonOperatingWithdrawAddress',copyCommonOperatingWithdrawAddress],['adminAwardDevBadge',adminAwardDevBadge],['adminAwardArtistBadge',adminAwardArtistBadge],['checkJackpotNotifications',checkJackpotNotifications],['showJackpotPopup',showJackpotPopup],['openCollectionBrowser',openCollectionBrowser],['openCollectionManager',openCollectionManager],['recoverNftFind',recoverNftFind],['recoverNftPick',recoverNftPick],['recoverNftSend',recoverNftSend],['uploadRunKeyGenerate',uploadRunKeyGenerate],['updateUploadTicketSetupVisibility',updateUploadTicketSetupVisibility],['gamePlacementChanged',gamePlacementChanged],['saveGamePlacement',saveGamePlacement],['renderGamePlacementPanel',renderGamePlacementPanel],['uploadGameTypeChanged',uploadGameTypeChanged],['adminChangeGameType',adminChangeGameType],['chooseNameUpdateCount',chooseNameUpdateCount],['adminEditPendingNftPrice',adminEditPendingNftPrice],['openCollectionPricing',openCollectionPricing],['colPricingFillAll',colPricingFillAll],['colPricingSave',colPricingSave],['colPricingClear',colPricingClear],['adminToggleNftGrail',adminToggleNftGrail],['adminToggleSpotlight',adminToggleSpotlight],['adminEditNftPrice',adminEditNftPrice],['adminEditNftAbility',adminEditNftAbility],['adminClearNftAbility',adminClearNftAbility],['openAbilityPicker',openAbilityPicker],['applyAbilityToTokens',applyAbilityToTokens],['clearAbilityFromTokens',clearAbilityFromTokens],['colMgrSelectAll',colMgrSelectAll],['colMgrDeselectAll',colMgrDeselectAll],['colMgrAssignSelected',colMgrAssignSelected],['openDisabledAbilities',openDisabledAbilities],['toggleAbilityState',toggleAbilityState],['adminCreateCollection',adminCreateCollection],['adminLoadCollections',adminLoadCollections],['adminMintCollection',adminMintCollection],['adminDeleteCol',adminDeleteCol],
   ['runTreasuryScan',runTreasuryScan],
   ['closeNftDetail',closeNftDetail],
   ['submitExistingNft',submitExistingNft],['switchNftTab',switchNftTab],['resetExistingNftFlow',resetExistingNftFlow],['renderMyNftSubmissions',renderMyNftSubmissions],['showUserNftDetail',showUserNftDetail],
   ['removeNft',removeNft],['renderNftAdminList',renderNftAdminList],
-  ['toggleInlineGameAdminTools',toggleInlineGameAdminTools],['renderInlineGameAdminTools',renderInlineGameAdminTools],['openAdminGameUpdateFromDetails',openAdminGameUpdateFromDetails],['adminSweepMainToOperating',adminSweepMainToOperating],['switchAdminTab',switchAdminTab],['filterAdminNfts',filterAdminNfts],['filterAdminGames',filterAdminGames],['loadTreasuryStats',loadTreasuryStats],['loadWalletNfts',loadWalletNfts],['scanAndCacheWalletNfts',scanAndCacheWalletNfts],
+  ['toggleInlineGameAdminTools',toggleInlineGameAdminTools],['renderInlineGameAdminTools',renderInlineGameAdminTools],['openAdminGameUpdateFromDetails',openAdminGameUpdateFromDetails],['switchAdminTab',switchAdminTab],['filterAdminNfts',filterAdminNfts],['filterAdminGames',filterAdminGames],['loadTreasuryStats',loadTreasuryStats],['loadWalletNfts',loadWalletNfts],['scanAndCacheWalletNfts',scanAndCacheWalletNfts],
   ['adminToggleDaoFavourite',adminToggleDaoFavourite],['openPayoutEditor',openPayoutEditor],['closePayoutEditor',closePayoutEditor],['devFundTickets',devFundTickets],['devBoostGame',devBoostGame],['openDevGameDetails',openDevGameDetails],['saveDevGameDetails',saveDevGameDetails],['loadPrincipalAccount',loadPrincipalAccount],['principalAcctMax',principalAcctMax],['principalAcctSend',principalAcctSend],['principalAcctToArcade',principalAcctToArcade],['loadArcadeShareInfo',loadArcadeShareInfo],['withdrawArcadeShare',withdrawArcadeShare],['adminSetGameCategoryUi',adminSetGameCategoryUi],['renderGameAdminList',renderGameAdminList],['openPendingSubmissionDetail',openPendingSubmissionDetail],['adminSaveSubmissionCategory',adminSaveSubmissionCategory],['promptRejectSubmission',promptRejectSubmission],['adminRetireBreaker',adminRetireBreaker],['renderHallOfBreakers',renderHallOfBreakers],['closeGameModalImmediate',closeGameModalImmediate],
   ['refreshNftListingsCache',refreshNftListingsCache],['invalidateNftCache',invalidateNftCache],['refreshGameCache',refreshGameCache],['invalidateGameCache',invalidateGameCache],
   ['endArcadeGame',endArcadeGame],['getLeaderboard',getLeaderboardHighScore],
