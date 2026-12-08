@@ -12418,7 +12418,7 @@ async function loadTreasuryInfo(){
     const operatingAccountId=ownerPrincipal&&operatingSubBytes?principalToAccountHexWithSubaccount(ownerPrincipal,operatingSubBytes):getOperatingTreasuryAccountId();
     const mainAccountId=ownerPrincipal?principalToAccountHex(ownerPrincipal):getArcadeAccountId();
     const canReadBalance=backendMethodAvailable(be,'getTreasuryBalance');
-    setTreasuryActionAvailability(canReadBalance&&backendMethodAvailable(be,'adminSweepMainToOperating')&&backendMethodAvailable(be,'adminWithdrawOperatingTreasury'));
+    setTreasuryActionAvailability(canReadBalance&&(backendMethodAvailable(be,'adminWithdrawOperatingTreasuryToAccountId')||backendMethodAvailable(be,'adminWithdrawOperatingTreasury')));
     setTreasurySweepAvailability(canReadBalance&&backendMethodAvailable(be,'adminSweepMainToOperating'));
     if(!canReadBalance){
       if(el) el.innerHTML=renderBackendSlicePending(TREASURY_BACKEND_PENDING_COPY);
