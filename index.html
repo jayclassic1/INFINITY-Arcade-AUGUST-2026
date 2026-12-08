@@ -239,6 +239,11 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 .mx-funds{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 14px}
 .mx-funds .mx-buy2{margin-left:auto;height:34px;padding:0 16px;border-radius:999px;border:none;background:linear-gradient(#ffe28a,var(--gold) 55%,var(--gold2));color:#251700;font-weight:900;font-size:.74rem;letter-spacing:.1em;box-shadow:0 2px 0 #8a5a00;cursor:pointer}
 .mx-warn{font-size:.72rem;color:#ff8a8a;margin:0 0 10px}
+html.ia-mobile-html{overflow-x:hidden!important;max-width:100%}
+body.ia-mobile{overflow-x:hidden!important;max-width:100%}
+body.ia-mobile #mobileOverlay{left:0!important;right:0!important;width:auto!important;max-width:none!important}
+body.ia-mobile #chooseNameModal{left:0!important;right:0!important}
+body.ia-mobile #chooseNameCard{max-width:min(440px,92vw)!important;padding:28px 20px 22px!important;box-sizing:border-box}
 .mxw-tiles{display:flex;gap:8px;background:#121a35;border:1px solid #2f4574;border-radius:12px;padding:10px}
 .mxw-tile{flex:1;min-width:0;text-align:center;border:1px solid;border-radius:10px;padding:10px 4px}
 .mxw-tl{font-size:.6rem;color:#888;text-transform:uppercase;letter-spacing:1px;white-space:nowrap}
@@ -387,7 +392,7 @@ new MutationObserver(mutations=>{
 (function(){
   if(window.innerWidth<=768||/Android|iPhone|iPad|iPod|webOS/i.test(navigator.userAgent)){
     document.getElementById('mobileOverlay').style.display='block';
-    document.body.classList.add('ia-mobile');
+    document.body.classList.add('ia-mobile'); document.documentElement.classList.add('ia-mobile-html');
   }
   window.mobileWithdraw=function(){
     const amt=document.getElementById('mobileWdAmt')?.value;
@@ -3593,6 +3598,7 @@ async function ensureNameChosen(){
     if(hasName) await restoreProfileFromChain(opt[0]);
     if(!hasName){
       const modal=qs('chooseNameModal');
+      if(modal.parentElement!==document.body) document.body.appendChild(modal); // top level, so it sits above the mobile screen
       modal.style.display='flex';
       qs('chooseNameInput').focus();
     }
@@ -16956,8 +16962,8 @@ function setArcadeLatestScore(gameId,score){
 }
 
 function closeArcadeSessionWindowOrModal(){
+  // Only close the game popup. Never close the browser tab.
   closeGameModalImmediate();
-  try{ window.close(); }catch(_e){}
 }
 
 async function submitLatestScoreAndClose(gameId){
