@@ -4498,10 +4498,38 @@ persistent actor ArcadeBackend {
     description : Text,
     compatibility : Text
   ) : async Result.Result<Text, Text> {
-    assert (not isBannedNow(msg.caller)); // banned: only withdrawals, claims and listing allowed
-    let caller = msg.caller;
+    await* submitBackGameImpl(msg.caller, name, developer, thumbnailUrl, description, compatibility, null)
+  };
+
+  /// Same as submitGameWithPayment, for a remix: parentGameId is the game it is based on. Refused
+  /// (before any fee is taken) unless the caller bought the parent's source zip, is its creator, or is admin.
+  public shared(msg) func submitRemixWithPayment(
+    name : Text,
+    developer : Text,
+    thumbnailUrl : Text,
+    description : Text,
+    compatibility : Text,
+    parentGameId : Text
+  ) : async Result.Result<Text, Text> {
+    await* submitBackGameImpl(msg.caller, name, developer, thumbnailUrl, description, compatibility, ?parentGameId)
+  };
+
+  func submitBackGameImpl(
+    caller : Principal,
+    name : Text,
+    developer : Text,
+    thumbnailUrl : Text,
+    description : Text,
+    compatibility : Text,
+    remixParent : ?Text
+  ) : async* Result.Result<Text, Text> {
+    assert (not isBannedNow(caller)); // banned: only withdrawals, claims and listing allowed
     if (Principal.isAnonymous(caller)) return #err("Must be authenticated");
     hydrateRuntimeStateIfNeeded();
+    switch (remixParent) {
+      case (?parentId) { switch (remixIneligibleReason(caller, parentId)) { case (?e) return #err(e); case null {} } };
+      case null {};
+    };
     if (not isAdmin(caller) and not hasPrizeBoothVpBadge(caller)) return #err(SUBMIT_NEEDS_VP_MSG);
     switch (validateGameSubmissionText(name, developer, thumbnailUrl, description, compatibility)) { case (?e) return #err(e); case null {} };
     if (hasPendingGameSubmission(caller)) return #err("You already have a submission pending admin review. Please wait for it to be approved or rejected before submitting another.");
@@ -4556,6 +4584,10 @@ persistent actor ArcadeBackend {
             createdAt = Time.now();
           };
           gameSubmissions.put(id, game);
+          switch (remixParent) {
+            case (?parentId) { remixParents := Trie.put(remixParents, szKey(id), Text.equal, parentId).0 };
+            case null {};
+          };
           logRevenue("game-backroom", BACK_SUBMISSION_FEE_E8S, caller, 4);
           #ok(id)
         };
@@ -4566,6 +4598,448 @@ persistent actor ArcadeBackend {
       #err("The Back submission fee transfer error: " # Error.message(e))
     }
   };
+
+  // ============================================================================================
+  // SOURCE ZIP SALES + REMIXES (The Back only, never ticket games). Design agreed 2026-12-11:
+  //  - A creator may upload a clean "source zip" for a Back game and set a Token price (10-10,000).
+  //  - Every source zip waits for admin approval before it can be bought.
+  //  - A sale splits 80% creator / 10% DAO / 10% arcade. No refunds. Buyers can always re-download
+  //    the latest approved zip; the game's creator and admin download free.
+  //  - Downloads keep working while a game is suspended and stop when it is permanently deleted.
+  //  - A remix must name its parent game; the backend refuses it unless the uploader bought the
+  //    parent's zip (or is its creator, or admin).
+  //  - Each remix ancestor's creator (up to 3 levels) gets 15% of the remix creator's share of
+  //    tips and of source zip sales. Paid plays are not shared.
+  // All state below is plain stable data (no pre/postupgrade or hydration involvement).
+  // ============================================================================================
+  type SourceZipMeta = {
+    filename : Text; totalBytes : Nat; chunkCount : Nat; receivedChunks : Nat;
+    status : Text; // pending slot: "uploading" | "ready"; approved slot: "approved"
+    uploader : Principal; createdAt : Int; version : Nat;
+  };
+  type SourceZipInfo = {
+    hasApproved : Bool; forSale : Bool; priceTokens : Nat; filename : Text; totalBytes : Nat;
+    chunkCount : Nat; version : Nat; pendingStatus : Text; remixOf : Text;
+  };
+  stable var srcZipApproved : Trie.Trie<Text, SourceZipMeta> = Trie.empty(); // gameId -> approved zip
+  stable var srcZipPending : Trie.Trie<Text, SourceZipMeta> = Trie.empty();  // gameId -> zip awaiting review
+  stable var srcZipChunks : Trie.Trie<Text, Blob> = Trie.empty();            // gameId|a|i (approved) or gameId|p|i (pending)
+  stable var srcZipPrices : Trie.Trie<Text, Nat> = Trie.empty();             // gameId -> price in Tokens (absent = not for sale)
+  stable var srcZipPurchases : Trie.Trie<Text, Int> = Trie.empty();          // principal|gameId -> purchase time
+  stable var srcZipSaleLog : [(Text, Principal, Nat, Int)] = [];             // (gameId, buyer, priceTokens, time)
+  stable var remixParents : Trie.Trie<Text, Text> = Trie.empty();            // remix gameId -> parent gameId
+  stable var remixShareEarned : Trie.Trie<Text, Nat> = Trie.empty();         // principal -> total e8s earned as a remix ancestor
+  stable var sourceZipArcadeShareE8s : Nat = 0;                              // arcade's 10% of source zip sales
+  let SRC_ZIP_MIN_PRICE_TOKENS : Nat = 10;
+  let SRC_ZIP_MAX_PRICE_TOKENS : Nat = 10_000;
+  let SRC_ZIP_CREATOR_PCT : Nat = 80;
+  let SRC_ZIP_DAO_PCT : Nat = 10; // the arcade receives the remainder (10%)
+  let REMIX_ANCESTOR_PCT : Nat = 15;
+  let REMIX_MAX_LEVELS : Nat = 3;
+
+  func szKey(k : Text) : Trie.Key<Text> { { hash = Text.hash(k); key = k } };
+  func szChunkKey(gameId : Text, slot : Text, i : Nat) : Text { gameId # "|" # slot # "|" # Nat.toText(i) };
+  func szPurchaseKey(who : Principal, gameId : Text) : Text { Principal.toText(who) # "|" # gameId };
+  func szGame(gameId : Text) : ?GameSubmission {
+    if (runtimeStateHydrated) { gameSubmissions.get(gameId) } else {
+      for ((id, g) in gameSubmissionEntries.vals()) { if (id == gameId) return ?g };
+      null
+    }
+  };
+  func szIneligibleReason(game : GameSubmission) : ?Text {
+    if (game.gameTier != "backroom") return ?"Source zips are only for games in The Back";
+    if (isTicketGameSubmission(game)) return ?"Ticket games cannot have a source zip";
+    null
+  };
+  func szPrice(gameId : Text) : Nat { switch (Trie.get(srcZipPrices, szKey(gameId), Text.equal)) { case (?p) p; case null 0 } };
+  func szPurchased(who : Principal, gameId : Text) : Bool {
+    Option.isSome(Trie.get(srcZipPurchases, szKey(szPurchaseKey(who, gameId)), Text.equal))
+  };
+  func szHasAccess(who : Principal, game : GameSubmission) : Bool {
+    isAdmin(who) or Principal.equal(game.creator, who) or szPurchased(who, game.id)
+  };
+  func szForSale(game : GameSubmission) : Bool {
+    game.status == "live" and Option.isNull(szIneligibleReason(game))
+      and Option.isSome(Trie.get(srcZipApproved, szKey(game.id), Text.equal)) and szPrice(game.id) > 0
+  };
+  func szDeleteChunks(gameId : Text, slot : Text, chunkCount : Nat) {
+    var i = 0;
+    while (i < chunkCount) {
+      srcZipChunks := Trie.remove(srcZipChunks, szKey(szChunkKey(gameId, slot, i)), Text.equal).0;
+      i += 1;
+    };
+  };
+  func szBytesReceived(gameId : Text, slot : Text, chunkCount : Nat) : Nat {
+    var total : Nat = 0; var i : Nat = 0;
+    while (i < chunkCount) {
+      switch (Trie.get(srcZipChunks, szKey(szChunkKey(gameId, slot, i)), Text.equal)) { case (?b) { total += b.size() }; case null {} };
+      i += 1;
+    };
+    total
+  };
+  func szDropPending(gameId : Text) {
+    switch (Trie.get(srcZipPending, szKey(gameId), Text.equal)) {
+      case (?m) { szDeleteChunks(gameId, "p", m.chunkCount); srcZipPending := Trie.remove(srcZipPending, szKey(gameId), Text.equal).0 };
+      case null {};
+    };
+  };
+  func szDropApproved(gameId : Text) {
+    switch (Trie.get(srcZipApproved, szKey(gameId), Text.equal)) {
+      case (?m) { szDeleteChunks(gameId, "a", m.chunkCount); srcZipApproved := Trie.remove(srcZipApproved, szKey(gameId), Text.equal).0 };
+      case null {};
+    };
+  };
+  // A game was permanently deleted: its zips and price go, so buyers lose the download. Purchase
+  // records, the sale log and remix links are kept (lineage and history stay intact).
+  func sourceZipOnGameDeleted(gameId : Text) {
+    szDropPending(gameId);
+    szDropApproved(gameId);
+    srcZipPrices := Trie.remove(srcZipPrices, szKey(gameId), Text.equal).0;
+  };
+
+  // Why (or null if allowed) this player may not submit a remix of parentGameId.
+  func remixIneligibleReason(who : Principal, parentGameId : Text) : ?Text {
+    let parent = switch (szGame(parentGameId)) { case null return ?"The game you are remixing was not found"; case (?g) g };
+    if (parent.status != "live") return ?"The game you are remixing is not live";
+    switch (szIneligibleReason(parent)) { case (?_) return ?"Only non-ticket games in The Back can be remixed"; case null {} };
+    if (not szHasAccess(who, parent)) return ?("Buy the source zip of \"" # parent.name # "\" before submitting a remix of it");
+    null
+  };
+
+  // Pays each remix ancestor's creator (up to REMIX_MAX_LEVELS levels up) REMIX_ANCESTOR_PCT of
+  // shareE8s, and returns what is left for the game's own creator. asTips picks the ancestor's
+  // tip-earnings balance; otherwise their game-earnings (royalty) balance. Deleted ancestors and
+  // ancestors owned by the same creator are skipped (their part stays with the creator).
+  func payRemixAncestors(gameId : Text, creator : Principal, shareE8s : Nat, asTips : Bool) : Nat {
+    var remaining = shareE8s;
+    var cur = gameId;
+    var level : Nat = 0;
+    label walk while (level < REMIX_MAX_LEVELS) {
+      let parentId = switch (Trie.get(remixParents, szKey(cur), Text.equal)) { case null { break walk }; case (?p) p };
+      level += 1;
+      cur := parentId;
+      switch (gameSubmissions.get(parentId)) {
+        case null {};
+        case (?pg) {
+          if (not Principal.equal(pg.creator, creator)) {
+            let cut = shareE8s * REMIX_ANCESTOR_PCT / 100;
+            if (cut > 0 and cut <= remaining) {
+              remaining -= cut;
+              if (asTips) { restoreTipEarningsBalance(pg.creator, cut) }
+              else { royalties.put(pg.creator, getRoyaltyBalance(pg.creator) + cut) };
+              let k = szKey(Principal.toText(pg.creator));
+              let prev = switch (Trie.get(remixShareEarned, k, Text.equal)) { case (?v) v; case null 0 };
+              remixShareEarned := Trie.put(remixShareEarned, k, Text.equal, prev + cut).0;
+            };
+          };
+        };
+      };
+    };
+    remaining
+  };
+
+  /// Creator (or admin) sets the Token price of a game's source zip. 0 takes it off sale.
+  public shared(msg) func setSourceZipPrice(gameId : Text, priceTokens : Nat) : async Result.Result<Text, Text> {
+    assert (not isBannedNow(msg.caller)); // banned: only withdrawals, claims and listing allowed
+    let caller = msg.caller;
+    if (Principal.isAnonymous(caller)) return #err("Must be authenticated");
+    hydrateRuntimeStateIfNeeded();
+    let game = switch (gameSubmissions.get(gameId)) { case null return #err("Game not found"); case (?g) g };
+    if (not Principal.equal(game.creator, caller) and not isAdmin(caller)) return #err("Not authorized");
+    switch (szIneligibleReason(game)) { case (?e) return #err(e); case null {} };
+    if (priceTokens == 0) {
+      srcZipPrices := Trie.remove(srcZipPrices, szKey(gameId), Text.equal).0;
+      return #ok("Source zip is no longer for sale");
+    };
+    if (priceTokens < SRC_ZIP_MIN_PRICE_TOKENS or priceTokens > SRC_ZIP_MAX_PRICE_TOKENS) {
+      return #err("Price must be between " # Nat.toText(SRC_ZIP_MIN_PRICE_TOKENS) # " and " # Nat.toText(SRC_ZIP_MAX_PRICE_TOKENS) # " Tokens");
+    };
+    srcZipPrices := Trie.put(srcZipPrices, szKey(gameId), Text.equal, priceTokens).0;
+    #ok("Source zip price set to " # Nat.toText(priceTokens) # " Tokens")
+  };
+
+  /// Creator (or admin) starts uploading a source zip for review. Replaces any zip already waiting.
+  public shared(msg) func startSourceZipUpload(gameId : Text, filename : Text, totalBytes : Nat, chunkCount : Nat, rightsConfirmed : Bool) : async Result.Result<Text, Text> {
+    assert (not isBannedNow(msg.caller)); // banned: only withdrawals, claims and listing allowed
+    let caller = msg.caller;
+    if (Principal.isAnonymous(caller)) return #err("Must be authenticated");
+    hydrateRuntimeStateIfNeeded();
+    let game = switch (gameSubmissions.get(gameId)) { case null return #err("Game not found"); case (?g) g };
+    if (not Principal.equal(game.creator, caller) and not isAdmin(caller)) return #err("Only the game's creator can upload its source zip");
+    switch (szIneligibleReason(game)) { case (?e) return #err(e); case null {} };
+    if (game.status != "live" and game.status != "backroom-zip-pending") {
+      return #err("This game is not accepting a source zip (status: " # game.status # ")");
+    };
+    if (not rightsConfirmed) return #err("Confirm that you have the right to sell everything in this zip");
+    if (totalBytes == 0 or totalBytes > MAX_ZIP_TOTAL_BYTES) {
+      return #err("File must be between 1 byte and " # Nat.toText(MAX_ZIP_TOTAL_BYTES / (1024*1024)) # "MB");
+    };
+    if (chunkCount == 0) return #err("Chunk count must be greater than zero");
+    if (chunkCount > MAX_ZIP_CHUNKS_PER_UPLOAD) return #err("Too many chunks");
+    if (chunkCount > 1 and (chunkCount - 1) * 1_000_000 >= totalBytes) return #err("Chunk count does not match file size");
+    if (chunkCount * MAX_ZIP_CHUNK_BYTES < totalBytes) return #err("Chunk count too small for file size");
+    if (Text.size(filename) == 0 or Text.size(filename) > 200) return #err("Filename must be 1 to 200 characters");
+    szDropPending(gameId);
+    let nextVersion : Nat = switch (Trie.get(srcZipApproved, szKey(gameId), Text.equal)) { case (?a) a.version + 1; case null 1 };
+    let meta : SourceZipMeta = {
+      filename = filename; totalBytes = totalBytes; chunkCount = chunkCount; receivedChunks = 0;
+      status = "uploading"; uploader = caller; createdAt = Time.now(); version = nextVersion;
+    };
+    srcZipPending := Trie.put(srcZipPending, szKey(gameId), Text.equal, meta).0;
+    #ok("Ready for chunks")
+  };
+
+  public shared(msg) func uploadSourceZipChunk(gameId : Text, chunkIndex : Nat, data : Blob) : async Result.Result<Nat, Text> {
+    assert (not isBannedNow(msg.caller)); // banned: only withdrawals, claims and listing allowed
+    let caller = msg.caller;
+    if (Principal.isAnonymous(caller)) return #err("Must be authenticated");
+    let meta = switch (Trie.get(srcZipPending, szKey(gameId), Text.equal)) { case null return #err("No source zip upload in progress"); case (?m) m };
+    if (not Principal.equal(meta.uploader, caller)) return #err("Not your upload");
+    if (meta.status != "uploading") return #err("This upload is no longer accepting chunks");
+    if (chunkIndex >= meta.chunkCount) return #err("Chunk index out of range");
+    if (data.size() == 0) return #err("Empty chunk");
+    if (data.size() > MAX_ZIP_CHUNK_BYTES) return #err("Chunk too large: max " # Nat.toText(MAX_ZIP_CHUNK_BYTES) # " bytes per chunk");
+    let ck = szKey(szChunkKey(gameId, "p", chunkIndex));
+    let existing = Trie.get(srcZipChunks, ck, Text.equal);
+    let isNewChunk = Option.isNull(existing);
+    if (isNewChunk and chunkIndex != meta.receivedChunks) return #err("Chunks must be uploaded in order");
+    let already = szBytesReceived(gameId, "p", meta.chunkCount);
+    let replaced : Nat = switch (existing) { case (?b) b.size(); case null 0 };
+    if (already - replaced + data.size() > meta.totalBytes) return #err("Upload exceeds its declared size");
+    srcZipChunks := Trie.put(srcZipChunks, ck, Text.equal, data).0;
+    let updated : SourceZipMeta = { meta with receivedChunks = if (isNewChunk) meta.receivedChunks + 1 else meta.receivedChunks };
+    srcZipPending := Trie.put(srcZipPending, szKey(gameId), Text.equal, updated).0;
+    #ok(updated.receivedChunks)
+  };
+
+  public shared(msg) func finalizeSourceZipUpload(gameId : Text) : async Result.Result<Text, Text> {
+    assert (not isBannedNow(msg.caller)); // banned: only withdrawals, claims and listing allowed
+    let caller = msg.caller;
+    if (Principal.isAnonymous(caller)) return #err("Must be authenticated");
+    let meta = switch (Trie.get(srcZipPending, szKey(gameId), Text.equal)) { case null return #err("No source zip upload in progress"); case (?m) m };
+    if (not Principal.equal(meta.uploader, caller)) return #err("Not your upload");
+    if (meta.status != "uploading") return #err("This upload was already finished");
+    if (meta.receivedChunks != meta.chunkCount) {
+      return #err("Missing chunks: received " # Nat.toText(meta.receivedChunks) # " of " # Nat.toText(meta.chunkCount));
+    };
+    if (szBytesReceived(gameId, "p", meta.chunkCount) != meta.totalBytes) return #err("Uploaded bytes do not match the declared file size");
+    srcZipPending := Trie.put(srcZipPending, szKey(gameId), Text.equal, { meta with status = "ready" }).0;
+    #ok("Source zip received. It can be bought once the arcade approves it.")
+  };
+
+  /// Creator (or admin) withdraws a source zip that is still waiting for review.
+  public shared(msg) func cancelSourceZipUpload(gameId : Text) : async Result.Result<Text, Text> {
+    assert (not isBannedNow(msg.caller)); // banned: only withdrawals, claims and listing allowed
+    let caller = msg.caller;
+    let meta = switch (Trie.get(srcZipPending, szKey(gameId), Text.equal)) { case null return #err("Nothing waiting for review"); case (?m) m };
+    if (not Principal.equal(meta.uploader, caller) and not isAdmin(caller)) return #err("Not authorized");
+    szDropPending(gameId);
+    #ok("Source zip upload withdrawn")
+  };
+
+  /// Admin: every source zip that is fully uploaded and waiting for review.
+  public shared query(msg) func adminGetSourceZipQueue() : async Result.Result<[(Text, SourceZipMeta)], Text> {
+    if (not isAdmin(msg.caller)) return #err("Admin only");
+    let out = Buffer.Buffer<(Text, SourceZipMeta)>(8);
+    for ((gameId, meta) in Trie.iter(srcZipPending)) { if (meta.status == "ready") out.add((gameId, meta)) };
+    #ok(Buffer.toArray(out))
+  };
+
+  /// Admin (to review) or the uploader: one chunk of the zip that is waiting for review.
+  public shared query(msg) func getPendingSourceZipChunk(gameId : Text, chunkIndex : Nat) : async Result.Result<Blob, Text> {
+    let meta = switch (Trie.get(srcZipPending, szKey(gameId), Text.equal)) { case null return #err("Nothing waiting for review"); case (?m) m };
+    if (not isAdmin(msg.caller) and not Principal.equal(meta.uploader, msg.caller)) return #err("Not authorized");
+    switch (Trie.get(srcZipChunks, szKey(szChunkKey(gameId, "p", chunkIndex)), Text.equal)) {
+      case null #err("Chunk not found");
+      case (?data) #ok(data);
+    }
+  };
+
+  public shared(msg) func adminApproveSourceZip(gameId : Text) : async Result.Result<Text, Text> {
+    assert (not isBannedNow(msg.caller)); // banned: only withdrawals, claims and listing allowed
+    if (not isAdmin(msg.caller)) return #err("Admin only");
+    hydrateRuntimeStateIfNeeded();
+    let game = switch (gameSubmissions.get(gameId)) { case null return #err("Game not found"); case (?g) g };
+    switch (szIneligibleReason(game)) { case (?e) return #err(e); case null {} };
+    let meta = switch (Trie.get(srcZipPending, szKey(gameId), Text.equal)) { case null return #err("Nothing waiting for review"); case (?m) m };
+    if (meta.status != "ready") return #err("This upload is not finished yet");
+    szDropApproved(gameId);
+    var i : Nat = 0;
+    while (i < meta.chunkCount) {
+      let pk = szKey(szChunkKey(gameId, "p", i));
+      switch (Trie.get(srcZipChunks, pk, Text.equal)) {
+        case (?data) {
+          srcZipChunks := Trie.put(srcZipChunks, szKey(szChunkKey(gameId, "a", i)), Text.equal, data).0;
+          srcZipChunks := Trie.remove(srcZipChunks, pk, Text.equal).0;
+        };
+        case null { return #err("Stored zip is incomplete; ask the creator to upload it again") };
+      };
+      i += 1;
+    };
+    srcZipPending := Trie.remove(srcZipPending, szKey(gameId), Text.equal).0;
+    srcZipApproved := Trie.put(srcZipApproved, szKey(gameId), Text.equal, { meta with status = "approved" }).0;
+    createNotification(meta.uploader, "Source Zip Approved", "The source zip for \"" # game.name # "\" was approved. It is for sale once you set a price.", gameId);
+    #ok("Source zip approved (version " # Nat.toText(meta.version) # ")")
+  };
+
+  public shared(msg) func adminRejectSourceZip(gameId : Text, reason : Text) : async Result.Result<Text, Text> {
+    assert (not isBannedNow(msg.caller)); // banned: only withdrawals, claims and listing allowed
+    if (not isAdmin(msg.caller)) return #err("Admin only");
+    hydrateRuntimeStateIfNeeded();
+    let meta = switch (Trie.get(srcZipPending, szKey(gameId), Text.equal)) { case null return #err("Nothing waiting for review"); case (?m) m };
+    if (Text.size(reason) > 500) return #err("Reason too long (max 500 characters)");
+    szDropPending(gameId);
+    let gameName = switch (gameSubmissions.get(gameId)) { case (?g) g.name; case null gameId };
+    let reasonText = if (Text.size(reason) > 0) reason else "No reason was given.";
+    createNotification(meta.uploader, "Source Zip Not Approved", "The source zip for \"" # gameName # "\" was not approved.<br><br>" # reasonText, gameId);
+    #ok("Source zip rejected")
+  };
+
+  /// Admin: take an approved source zip down (for example, it broke the rules). Buyers lose the download.
+  public shared(msg) func adminRemoveSourceZip(gameId : Text) : async Result.Result<Text, Text> {
+    assert (not isBannedNow(msg.caller)); // banned: only withdrawals, claims and listing allowed
+    if (not isAdmin(msg.caller)) return #err("Admin only");
+    if (Option.isNull(Trie.get(srcZipApproved, szKey(gameId), Text.equal))) return #err("This game has no approved source zip");
+    szDropApproved(gameId);
+    #ok("Source zip removed")
+  };
+
+  /// Buy a game's source zip with Tokens. expectedPriceTokens must match the current price, so a
+  /// price change between looking and clicking can never charge more than the buyer saw.
+  public shared(msg) func purchaseSourceZip(gameId : Text, expectedPriceTokens : Nat) : async Result.Result<{ tokenBalance : Nat }, Text> {
+    assert (not isBannedNow(msg.caller)); // banned: only withdrawals, claims and listing allowed
+    let caller = msg.caller;
+    if (Principal.isAnonymous(caller)) return #err("Must be authenticated");
+    hydrateRuntimeStateIfNeeded();
+    let game = switch (gameSubmissions.get(gameId)) { case null return #err("Game not found"); case (?g) g };
+    if (not szForSale(game)) return #err("This game's source zip is not for sale");
+    if (szHasAccess(caller, game)) return #err("You already have access to this source zip");
+    let price = szPrice(gameId);
+    if (price != expectedPriceTokens) return #err("The price changed to " # Nat.toText(price) # " Tokens. Check it and try again.");
+    let balance = getTokenBalance(caller);
+    if (balance < price) return #err("Not enough Tokens. Have " # Nat.toText(balance) # ", need " # Nat.toText(price));
+
+    let newBal = balance - price;
+    tokens.put(caller, newBal);
+    let now = Time.now();
+    srcZipPurchases := Trie.put(srcZipPurchases, szKey(szPurchaseKey(caller, gameId)), Text.equal, now).0;
+    srcZipSaleLog := Array.append<(Text, Principal, Nat, Int)>(srcZipSaleLog, [(gameId, caller, price, now)]);
+
+    // Same accounting model as purchaseGame: no ICP moves here, these are internal counters that
+    // become real transfers on claim/withdraw. The Tokens spent stop being a Token liability.
+    let icpValueE8s : Nat = price * 1_000_000;
+    let creatorShareE8s : Nat = (icpValueE8s * SRC_ZIP_CREATOR_PCT) / 100;
+    let daoShareE8s : Nat = (icpValueE8s * SRC_ZIP_DAO_PCT) / 100;
+    let arcadeShareE8s : Nat = icpValueE8s - creatorShareE8s - daoShareE8s;
+    let creatorKeepsE8s = payRemixAncestors(gameId, game.creator, creatorShareE8s, false);
+    royalties.put(game.creator, getRoyaltyBalance(game.creator) + creatorKeepsE8s);
+    sourceZipArcadeShareE8s += arcadeShareE8s;
+    daoTreasuryE8s += daoShareE8s;
+    daoInGamesE8s += daoShareE8s;
+    logRevenue("source-zip", icpValueE8s, caller, 9);
+    #ok({ tokenBalance = newBal })
+  };
+
+  /// One chunk of a game's approved source zip, for a buyer, the game's creator, or admin.
+  /// Works while the game is suspended; a permanently deleted game has no zip left.
+  public shared query(msg) func getSourceZipChunk(gameId : Text, chunkIndex : Nat) : async Result.Result<Blob, Text> {
+    let game = switch (szGame(gameId)) { case null return #err("Game not found"); case (?g) g };
+    if (not szHasAccess(msg.caller, game)) return #err("Buy this source zip to download it");
+    if (Option.isNull(Trie.get(srcZipApproved, szKey(gameId), Text.equal))) return #err("This game has no source zip available");
+    switch (Trie.get(srcZipChunks, szKey(szChunkKey(gameId, "a", chunkIndex)), Text.equal)) {
+      case null #err("Chunk not found");
+      case (?data) #ok(data);
+    }
+  };
+
+  public query func getSourceZipInfo(gameId : Text) : async SourceZipInfo {
+    let approved = Trie.get(srcZipApproved, szKey(gameId), Text.equal);
+    let pendingStatus = switch (Trie.get(srcZipPending, szKey(gameId), Text.equal)) { case (?p) p.status; case null "" };
+    let remixOf = switch (Trie.get(remixParents, szKey(gameId), Text.equal)) { case (?p) p; case null "" };
+    let forSale = switch (szGame(gameId)) { case (?g) szForSale(g); case null false };
+    switch (approved) {
+      case (?a) { { hasApproved = true; forSale = forSale; priceTokens = szPrice(gameId); filename = a.filename; totalBytes = a.totalBytes; chunkCount = a.chunkCount; version = a.version; pendingStatus = pendingStatus; remixOf = remixOf } };
+      case null { { hasApproved = false; forSale = false; priceTokens = szPrice(gameId); filename = ""; totalBytes = 0; chunkCount = 0; version = 0; pendingStatus = pendingStatus; remixOf = remixOf } };
+    }
+  };
+
+  /// Every source zip currently for sale: (gameId, priceTokens, totalBytes, version).
+  public query func getSourceZipListings() : async [(Text, Nat, Nat, Nat)] {
+    let out = Buffer.Buffer<(Text, Nat, Nat, Nat)>(8);
+    for ((gameId, a) in Trie.iter(srcZipApproved)) {
+      switch (szGame(gameId)) {
+        case (?g) { if (szForSale(g)) out.add((gameId, szPrice(gameId), a.totalBytes, a.version)) };
+        case null {};
+      };
+    };
+    Buffer.toArray(out)
+  };
+
+  /// Every remix link: (remix gameId, parent gameId).
+  public query func getRemixLinks() : async [(Text, Text)] { Iter.toArray(Trie.iter(remixParents)) };
+
+  public query func hasSourceZipAccess(player : Principal, gameId : Text) : async Bool {
+    switch (szGame(gameId)) { case (?g) szHasAccess(player, g); case null false }
+  };
+
+  /// The caller's purchased source zips: (gameId, priceTokens, time).
+  public shared query(msg) func getMySourceZips() : async [(Text, Nat, Int)] {
+    let mine = Array.filter<(Text, Principal, Nat, Int)>(srcZipSaleLog, func(e) { Principal.equal(e.1, msg.caller) });
+    Array.map<(Text, Principal, Nat, Int), (Text, Nat, Int)>(mine, func(e) { (e.0, e.2, e.3) })
+  };
+
+  /// Admin: who bought a game's source zip: (buyer, priceTokens, time).
+  public shared query(msg) func adminGetSourceZipBuyers(gameId : Text) : async Result.Result<[(Principal, Nat, Int)], Text> {
+    if (not isAdmin(msg.caller)) return #err("Admin only");
+    let rows = Array.filter<(Text, Principal, Nat, Int)>(srcZipSaleLog, func(e) { e.0 == gameId });
+    #ok(Array.map<(Text, Principal, Nat, Int), (Principal, Nat, Int)>(rows, func(e) { (e.1, e.2, e.3) }))
+  };
+
+  /// May the caller submit a remix of this game? #ok or the reason why not.
+  public shared query(msg) func remixEligibility(parentGameId : Text) : async Result.Result<Text, Text> {
+    switch (remixIneligibleReason(msg.caller, parentGameId)) { case (?e) #err(e); case null #ok("You can submit a remix of this game") }
+  };
+
+  /// Total e8s a creator has earned as a remix ancestor (already included in their claimable balances).
+  public query func getRemixEarnings(creator : Principal) : async Nat {
+    switch (Trie.get(remixShareEarned, szKey(Principal.toText(creator)), Text.equal)) { case (?v) v; case null 0 }
+  };
+
+  public query func getSourceZipArcadeShareBalance() : async Nat { sourceZipArcadeShareE8s };
+
+  /// Admin-only withdrawal from the source zip arcade-share accumulator.
+  public shared(msg) func adminWithdrawSourceZipArcadeShare(destination : Account, amountE8s : Nat) : async Result.Result<Nat, Text> {
+    if (payoutsPaused) return #err(PAUSED_MSG);
+    assert (not isBannedNow(msg.caller)); // banned: only withdrawals, claims and listing allowed
+    if (not isAdmin(msg.caller)) return #err("Admin only");
+    // Like the other arcade shares, this one pays its own ledger fee (debited with the amount).
+    let totalDebit = amountE8s + ICP_LEDGER_FEE_E8S;
+    if (totalDebit > sourceZipArcadeShareE8s) {
+      return #err("Source zip arcade share has insufficient balance: " # Nat.toText(sourceZipArcadeShareE8s) # " e8s available (needs amount + " # Nat.toText(ICP_LEDGER_FEE_E8S) # " e8s ledger fee)");
+    };
+    sourceZipArcadeShareE8s -= totalDebit;
+    try {
+      let result = await ICP_LEDGER.icrc1_transfer({
+        to = destination;
+        fee = ?ICP_LEDGER_FEE_E8S;
+        memo = null;
+        from_subaccount = null;
+        created_at_time = ?ledgerNow();
+        amount = amountE8s;
+      });
+      switch (result) {
+        case (#Ok(blockIndex)) { #ok(blockIndex) };
+        case (#Err(e)) {
+          sourceZipArcadeShareE8s += totalDebit;
+          #err(icpTransferErrorText("Source zip arcade share withdrawal", e))
+        };
+      }
+    } catch (e) {
+      sourceZipArcadeShareE8s += totalDebit;
+      #err("Source zip arcade share withdrawal transfer error: " # Error.message(e))
+    }
+  };
+  // ===== END SOURCE ZIP SALES + REMIXES =====
 
   /// Admin-only withdrawal from the dedicated Back Treasury subaccount.
   public shared(msg) func adminWithdrawBackTreasury(destination : Account, amountE8s : Nat) : async Result.Result<Nat, Text> {
@@ -5657,7 +6131,7 @@ persistent actor ArcadeBackend {
     var sel : Nat = 0; for (v in nftSellerEarningsE8s.vals()) { sel += v };
     var tipSum : Nat = 0; for (v in tipEarnings.vals()) { tipSum += v };
     var refundSum : Nat = 0; for (v in refundsE8s.vals()) { refundSum += v };
-    let arcade = showroomTicketArcadeShareE8s + showroomNonTicketArcadeShareE8s + showroomPurchaseArcadeShareE8s + prizeBoothArcadeShareE8s;
+    let arcade = showroomTicketArcadeShareE8s + showroomNonTicketArcadeShareE8s + showroomPurchaseArcadeShareE8s + prizeBoothArcadeShareE8s + sourceZipArcadeShareE8s;
     let lockedTok : Nat = switch (tokenLotteryCycle) { case null { 0 }; case (?c) { c.perWin * c.remaining.size() * TOKEN_LIABILITY_E8S } };
     let lockedTix : Nat = switch (ticketLotteryCycle) { case null { 0 }; case (?c) { c.perWin * c.remaining.size() * TICKET_LIABILITY_E8S } };
     let tokensE8s = tok * TOKEN_LIABILITY_E8S;
@@ -6369,6 +6843,7 @@ persistent actor ArcadeBackend {
     gameSubmissions.put(gameId, updated);
     let reasonText = if (Text.size(reason) == 0) "No reason given." else reason;
     createNotification(game.creator, "Submission Rejected", "\"" # game.name # "\" was not approved.<br><br>" # reasonText, gameId);
+    szDropPending(gameId);
     ignore uploadId; // kept for API compatibility; every upload tied to this game is now swept below
     deleteAllPendingUploadsForGameId(gameId);
     #ok("Game rejected")
@@ -6595,6 +7070,7 @@ persistent actor ArcadeBackend {
       case (?_) {
         gameSubmissions.delete(gameId);
         deleteAllPendingUploadsForGameId(gameId);
+        sourceZipOnGameDeleted(gameId);
         // Per-game settings keyed by this ID (session #3) - cleared so deletes stop leaving orphans.
         // Deliberately NOT touched: ticket pools, purchases, token spend, paid sessions - those hold
         // real value, and what happens to them on delete is a separate policy decision.
@@ -7122,7 +7598,8 @@ persistent actor ArcadeBackend {
     let daoE8s = tipE8s * TIP_DAO_BPS / 10_000;
     daoTreasuryE8s += daoE8s;
     daoInTipsE8s += daoE8s;
-    restoreTipEarningsBalance(game.creator, tipE8s - daoE8s);
+    let creatorTipE8s = payRemixAncestors(gameId, game.creator, tipE8s - daoE8s, true);
+    restoreTipEarningsBalance(game.creator, creatorTipE8s);
     #ok("Tip sent")
   };
 
