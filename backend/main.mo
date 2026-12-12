@@ -4779,6 +4779,7 @@ persistent actor ArcadeBackend {
     if (chunkCount > 1 and (chunkCount - 1) * 1_000_000 >= totalBytes) return #err("Chunk count does not match file size");
     if (chunkCount * MAX_ZIP_CHUNK_BYTES < totalBytes) return #err("Chunk count too small for file size");
     if (Text.size(filename) == 0 or Text.size(filename) > 200) return #err("Filename must be 1 to 200 characters");
+    if (not Text.endsWith(filename, #text ".zip")) return #err("The file name must end in .zip");
     szDropPending(gameId);
     let nextVersion : Nat = switch (Trie.get(srcZipApproved, szKey(gameId), Text.equal)) { case (?a) a.version + 1; case null 1 };
     let meta : SourceZipMeta = {
@@ -4855,7 +4856,16 @@ persistent actor ArcadeBackend {
     }
   };
 
-  public shared(msg) func adminApproveSourceZip(gameId : Text) : async Result.Result<Text, Text> {
+  /// Retired: approval must name the exact upload that was reviewed (see adminApproveReviewedSourceZip).
+  public shared(msg) func adminApproveSourceZip(_gameId : Text) : async Result.Result<Text, Text> {
+    if (not isAdmin(msg.caller)) return #err("Admin only");
+    #err("Download and review the zip first, then approve it from the Admin review queue")
+  };
+
+  /// Admin approves the upload they reviewed. reviewedCreatedAt is the createdAt of the pending zip
+  /// the admin downloaded; if the creator has replaced the zip since, the approval is refused, so
+  /// a file the admin never saw can never go on sale.
+  public shared(msg) func adminApproveReviewedSourceZip(gameId : Text, reviewedCreatedAt : Int) : async Result.Result<Text, Text> {
     assert (not isBannedNow(msg.caller)); // banned: only withdrawals, claims and listing allowed
     if (not isAdmin(msg.caller)) return #err("Admin only");
     hydrateRuntimeStateIfNeeded();
@@ -4863,6 +4873,7 @@ persistent actor ArcadeBackend {
     switch (szIneligibleReason(game)) { case (?e) return #err(e); case null {} };
     let meta = switch (Trie.get(srcZipPending, szKey(gameId), Text.equal)) { case null return #err("Nothing waiting for review"); case (?m) m };
     if (meta.status != "ready") return #err("This upload is not finished yet");
+    if (meta.createdAt != reviewedCreatedAt) return #err("This zip was replaced after you downloaded it. Download and review the new one before approving.");
     szDropApproved(gameId);
     var i : Nat = 0;
     while (i < meta.chunkCount) {

@@ -655,6 +655,9 @@ function safeUrl(u){u=String(u??'').trim();if(/[\s"'<>\\]/.test(u))return '';if(
 <div><div class='label' style='font-size:.7rem;letter-spacing:1px;color:#7d6aa8;margin-bottom:6px'>PLATFORM</div><div style='display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px'><label style='cursor:pointer;padding:8px 12px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.1);border-radius:8px;font-size:.8rem'><input type='radio' name='backSubCompat' value='desktop' checked style='margin-right:6px'/>Desktop</label><label style='cursor:pointer;padding:8px 12px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.1);border-radius:8px;font-size:.8rem'><input type='radio' name='backSubCompat' value='mobile' style='margin-right:6px'/>Mobile</label><label style='cursor:pointer;padding:8px 12px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.1);border-radius:8px;font-size:.8rem'><input type='radio' name='backSubCompat' value='both' style='margin-right:6px'/>Desktop + Mobile</label></div></div>
 <div><div class='label' style='font-size:.7rem;letter-spacing:1px;color:#7d6aa8;margin-bottom:6px'>GAME CATEGORY</div><div style='display:grid;gap:6px'><label style='cursor:pointer;padding:8px 12px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.1);border-radius:8px;font-size:.8rem'><input type='radio' name='backSubGameCategory' value='ai-made' style='margin-right:6px'/>AI Made</label><label style='cursor:pointer;padding:8px 12px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.1);border-radius:8px;font-size:.8rem'><input type='radio' name='backSubGameCategory' value='independent' checked style='margin-right:6px'/>Independent</label><label style='cursor:pointer;padding:8px 12px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.1);border-radius:8px;font-size:.8rem'><input type='radio' name='backSubGameCategory' value='studio' style='margin-right:6px'/>Studio</label></div></div>
 <div><div class='label' style='font-size:.7rem;letter-spacing:1px;color:#7d6aa8;margin-bottom:6px'>GAME DETAILS (OPTIONAL)</div><div style='display:grid;grid-template-columns:1fr 1fr;gap:6px'><label style='cursor:pointer;padding:8px 12px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.1);border-radius:8px;font-size:.78rem;display:flex;align-items:center;gap:8px'><input type='checkbox' id='backSubKeyboardOnly'/>Keyboard Only</label><label style='cursor:pointer;padding:8px 12px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.1);border-radius:8px;font-size:.78rem;display:flex;align-items:center;gap:8px'><input type='checkbox' id='backSubKeyboardMouse'/>Keyboard and Mouse</label><label style='cursor:pointer;padding:8px 12px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.1);border-radius:8px;font-size:.78rem;display:flex;align-items:center;gap:8px'><input type='checkbox' id='backSubControllerReady'/>Controller Ready</label><label style='cursor:pointer;padding:8px 12px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.1);border-radius:8px;font-size:.78rem;display:flex;align-items:center;gap:8px'><input type='checkbox' id='backSubMadeWithAi'/>Made with AI</label><label style='cursor:pointer;padding:8px 12px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.1);border-radius:8px;font-size:.78rem;display:flex;align-items:center;gap:8px'><input type='checkbox' id='backSubLocalMp'/>Local Multiplayer</label></div></div>
+<div><div class='label' style='font-size:.7rem;letter-spacing:1px;color:#7d6aa8;margin-bottom:4px'>IS THIS A REMIX?</div>
+<select id='backSubRemixOf' style='width:100%;padding:9px 10px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.1);border-radius:8px;color:#e0e6f0;font-size:.82rem'><option value=''>No — this is an original game</option></select>
+<div id='backSubRemixHint' style='font-size:.7rem;color:#9cb1de;margin-top:4px'>To submit a remix, first buy the original game's source zip from its details page in The Back.</div></div>
 <div style='padding:10px 12px;background:rgba(168,85,247,.08);border:1px solid rgba(168,85,247,.25);border-radius:10px'><label style='display:flex;align-items:flex-start;gap:10px;cursor:pointer'><input type='checkbox' id='backSubHopeful' style='margin-top:3px;accent-color:#a855f7'/><span style='font-size:.8rem;color:#d8b4fe;line-height:1.5'><b style='color:#c084fc'>Showroom Hopeful</b><br><span style='color:#a78bca;font-size:.72rem'>Mark this so players know the creator wants it considered for Showroom.</span></span></label></div>
 <div style='display:grid;gap:8px'>
   <div class='label' style='font-size:.7rem;letter-spacing:1px;color:#7d6aa8;margin-bottom:0'>SUBMISSION FEE</div>
@@ -2073,6 +2076,10 @@ window.addEventListener('message', (e) => {
 <div style='padding:12px;border:1px solid rgba(255,215,0,.25);border-radius:10px;background:rgba(255,215,0,.05)'>
 <div style='font-size:.78rem;font-weight:800;color:var(--gold);letter-spacing:1px;margin-bottom:8px'>⭐ SHOWROOM — PENDING</div>
 <div id='pendingShowroomList' class='tiny'>Loading...</div>
+</div>
+<div style='grid-column:1/-1;padding:12px;border:1px solid rgba(168,85,247,.3);border-radius:10px;background:rgba(168,85,247,.05)'>
+<div style='font-size:.78rem;font-weight:800;color:#c084fc;letter-spacing:1px;margin-bottom:8px'>📦 SOURCE ZIPS — AWAITING REVIEW</div>
+<div id='pendingSourceZipList' class='tiny'>Loading...</div>
 </div>
 </div>
 <div id='adminUploadGameSection' style='background:rgba(34,197,94,.05);border:1px solid rgba(34,197,94,.2);border-radius:10px;padding:12px;margin-bottom:12px'>
@@ -6663,6 +6670,30 @@ function backendIdl({IDL}){
     getDxp:IDL.Func([IDL.Principal],[IDL.Nat],['query']),
     getMaxDxp:IDL.Func([],[IDL.Nat],['query']),
     getMxp:IDL.Func([IDL.Principal],[IDL.Nat],['query']),
+    setSourceZipPrice:IDL.Func([IDL.Text,IDL.Nat],[Result],[]),
+    startSourceZipUpload:IDL.Func([IDL.Text,IDL.Text,IDL.Nat,IDL.Nat,IDL.Bool],[Result],[]),
+    uploadSourceZipChunk:IDL.Func([IDL.Text,IDL.Nat,IDL.Vec(IDL.Nat8)],[ResultNat],[]),
+    finalizeSourceZipUpload:IDL.Func([IDL.Text],[Result],[]),
+    cancelSourceZipUpload:IDL.Func([IDL.Text],[Result],[]),
+    adminGetSourceZipQueue:IDL.Func([],[IDL.Variant({ok:IDL.Vec(IDL.Tuple(IDL.Text,IDL.Record({filename:IDL.Text,totalBytes:IDL.Nat,chunkCount:IDL.Nat,receivedChunks:IDL.Nat,status:IDL.Text,uploader:IDL.Principal,createdAt:IDL.Int,version:IDL.Nat}))),err:IDL.Text})],['query']),
+    getPendingSourceZipChunk:IDL.Func([IDL.Text,IDL.Nat],[IDL.Variant({ok:IDL.Vec(IDL.Nat8),err:IDL.Text})],['query']),
+    adminApproveSourceZip:IDL.Func([IDL.Text],[Result],[]),
+    adminApproveReviewedSourceZip:IDL.Func([IDL.Text,IDL.Int],[Result],[]),
+    adminRejectSourceZip:IDL.Func([IDL.Text,IDL.Text],[Result],[]),
+    adminRemoveSourceZip:IDL.Func([IDL.Text],[Result],[]),
+    purchaseSourceZip:IDL.Func([IDL.Text,IDL.Nat],[IDL.Variant({ok:IDL.Record({tokenBalance:IDL.Nat}),err:IDL.Text})],[]),
+    getSourceZipChunk:IDL.Func([IDL.Text,IDL.Nat],[IDL.Variant({ok:IDL.Vec(IDL.Nat8),err:IDL.Text})],['query']),
+    getSourceZipInfo:IDL.Func([IDL.Text],[IDL.Record({hasApproved:IDL.Bool,forSale:IDL.Bool,priceTokens:IDL.Nat,filename:IDL.Text,totalBytes:IDL.Nat,chunkCount:IDL.Nat,version:IDL.Nat,pendingStatus:IDL.Text,remixOf:IDL.Text})],['query']),
+    getSourceZipListings:IDL.Func([],[IDL.Vec(IDL.Tuple(IDL.Text,IDL.Nat,IDL.Nat,IDL.Nat))],['query']),
+    getRemixLinks:IDL.Func([],[IDL.Vec(IDL.Tuple(IDL.Text,IDL.Text))],['query']),
+    hasSourceZipAccess:IDL.Func([IDL.Principal,IDL.Text],[IDL.Bool],['query']),
+    getMySourceZips:IDL.Func([],[IDL.Vec(IDL.Tuple(IDL.Text,IDL.Nat,IDL.Int))],['query']),
+    adminGetSourceZipBuyers:IDL.Func([IDL.Text],[IDL.Variant({ok:IDL.Vec(IDL.Tuple(IDL.Principal,IDL.Nat,IDL.Int)),err:IDL.Text})],['query']),
+    remixEligibility:IDL.Func([IDL.Text],[Result],['query']),
+    getRemixEarnings:IDL.Func([IDL.Principal],[IDL.Nat],['query']),
+    getSourceZipArcadeShareBalance:IDL.Func([],[IDL.Nat],['query']),
+    adminWithdrawSourceZipArcadeShare:IDL.Func([IDL.Record({owner:IDL.Principal,subaccount:IDL.Opt(IDL.Vec(IDL.Nat8))}),IDL.Nat],[ResultNat],[]),
+    submitRemixWithPayment:IDL.Func([IDL.Text,IDL.Text,IDL.Text,IDL.Text,IDL.Text,IDL.Text],[Result],[]),
     getMaxMxp:IDL.Func([],[IDL.Nat],['query']),
     getPlayerDirectory:IDL.Func([IDL.Nat,IDL.Nat],[IDL.Record({players:IDL.Vec(IDL.Record({principal:IDL.Principal,name:IDL.Text,avatarUrl:IDL.Text,bio:IDL.Text,lastSeen:IDL.Int})),total:IDL.Nat})],['query']),
     searchPlayers:IDL.Func([IDL.Text],[IDL.Vec(IDL.Record({principal:IDL.Principal,name:IDL.Text,avatarUrl:IDL.Text,bio:IDL.Text,lastSeen:IDL.Int}))],['query']),
@@ -8745,7 +8776,10 @@ async function submitBackGame(){
   try{
     const be=await getBackendActor(true);
     const compat=(document.querySelector('input[name="backSubCompat"]:checked')?.value||'desktop');
-    const gameResult=await be.submitGameWithPayment(name,dev||'Anonymous','',desc||'',compat);
+    const remixParent=document.getElementById('backSubRemixOf')?.value||'';
+    const gameResult=remixParent
+      ?await be.submitRemixWithPayment(name,dev||'Anonymous','',desc||'',compat,remixParent)
+      :await be.submitGameWithPayment(name,dev||'Anonymous','',desc||'',compat);
     if(gameResult.err) throw new Error(gameResult.err);
     const gameId=gameResult.ok;
     be.setGameCategory(gameId,category).catch(e=>console.warn('Category save failed:',e));
@@ -9444,6 +9478,7 @@ async function openGameDetails(id){
         <div style='color:#ccc;font-size:.9rem;line-height:1.5'>${sub.desc||'No description provided.'}</div>
         ${ticketPayoutTruthSection}
         ${ticketPoolSection}
+        ${isBackroom?`<div id='srcZipSection'></div>`:''}
         ${!isShowroom?approvalButtons(id,true):''}
         ${adminToolsSection}
       </div>
@@ -9451,6 +9486,7 @@ async function openGameDetails(id){
   </div>`;
   document.body.appendChild(modal);
   _currentGamePlaying=id;
+  if(isBackroom) renderSourceZipSection(id);
 }
 
 // Check if player has a free-play NFT for this game
@@ -10296,6 +10332,284 @@ async function loadDaoDashboard(){
   return renderDaoTreasuryOverview();
 }
 // Retired dashboard loader: it called backend functions that never existed. Kept disconnected for the dead-code sweep.
+// ===== SOURCE ZIP SALES + REMIXES (The Back) =====
+// Creators sell a clean source zip for Tokens; buyers may remix it. See the project design doc.
+const SRC_ZIP_MIN_PRICE=10, SRC_ZIP_MAX_PRICE=10000, SRC_ZIP_MAX_BYTES=10*1024*1024;
+function szFmtBytes(n){ n=Number(n)||0; return n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB'; }
+// Whatever name was stored, what lands on the player's computer is always a plainly named .zip.
+function szSafeZipName(name){
+  let n=String(name||'source.zip').replace(/[^A-Za-z0-9._ -]/g,'_').replace(/^[. ]+/,'').slice(-120);
+  if(!/\.zip$/i.test(n)) n=n.replace(/\.+$/,'')+'.zip';
+  return n.replace(/\.zip$/i,'.zip')||'source.zip';
+}
+function szSaveBlob(parts,filename){
+  const url=URL.createObjectURL(new Blob(parts,{type:'application/zip'}));
+  const a=document.createElement('a'); a.href=url; a.download=szSafeZipName(filename);
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),4000);
+}
+function szGameName(gameId){ const g=getSubmissions().find(s=>s.id===gameId); return g?g.name:'this game'; }
+async function szFetchZip(gameId,pending,onProgress){
+  const be=await getBackendActor(true);
+  let chunkCount, filename, createdAt=null;
+  if(pending){
+    const q=await be.adminGetSourceZipQueue(); if(q.err) throw new Error(q.err);
+    const row=q.ok.find(r=>r[0]===gameId); if(!row) throw new Error('Nothing waiting for review');
+    chunkCount=Number(row[1].chunkCount); filename=row[1].filename; createdAt=row[1].createdAt;
+  } else {
+    const info=await be.getSourceZipInfo(gameId); if(!info.hasApproved) throw new Error('This game has no source zip available');
+    chunkCount=Number(info.chunkCount); filename=info.filename;
+  }
+  const parts=[];
+  for(let i=0;i<chunkCount;i++){
+    const r=pending?await be.getPendingSourceZipChunk(gameId,BigInt(i)):await be.getSourceZipChunk(gameId,BigInt(i));
+    if(r.err) throw new Error(r.err);
+    parts.push(new Uint8Array(r.ok));
+    if(onProgress) onProgress(i+1,chunkCount);
+  }
+  return {parts,filename,createdAt};
+}
+async function sourceZipDownload(gameId,btn){
+  if(!S.connected) return showConnect();
+  const old=btn?btn.textContent:''; if(btn){btn.disabled=true;}
+  try{
+    const z=await szFetchZip(gameId,false,(d,t)=>{ if(btn) btn.textContent='Downloading '+d+'/'+t+'…'; });
+    szSaveBlob(z.parts,z.filename);
+  }catch(e){ arcadeAlert('Download failed',escHtml(safeUserErrorMessage(e,'source zip download'))); }
+  if(btn){btn.disabled=false; btn.textContent=old;}
+}
+async function sourceZipBuy(gameId){
+  if(!S.connected) return showConnect();
+  try{
+    const be=await getBackendActor(true);
+    const info=await be.getSourceZipInfo(gameId);
+    if(!info.forSale){ arcadeAlert('Not for sale','This source zip is not for sale right now.'); return; }
+    const price=Number(info.priceTokens);
+    const ok=await arcadeConfirm('Buy source zip',
+      '<b>'+escHtml(szGameName(gameId))+'</b> source zip ('+szFmtBytes(info.totalBytes)+')<br><br>'+
+      '<b>Price:</b> <span style="color:#ffd700">'+price.toLocaleString()+' Tokens</span><br><br>'+
+      '<span style="font-size:.8rem;color:#cbd5e1">You may remix this game and submit your remix to The Back. Credit to the original is added automatically, and each original creator in the chain earns 15% of your remix\'s tips and source zip sales (up to three levels). Do not re-sell or re-upload the zip unchanged.</span><br><br>'+
+      '<span style="color:#ef4444;font-size:.8rem"><b>No refunds.</b> You can download it again any time while the game exists.</span>');
+    if(!ok) return;
+    const r=await be.purchaseSourceZip(gameId,BigInt(price));
+    if(r.err){ arcadeAlert('Purchase failed',escHtml(r.err)); return; }
+    S.quarters=Number(r.ok.tokenBalance);
+    await syncOnChainTickets();
+    await renderSourceZipSection(gameId);
+    renderMySourceZips();
+    arcadeAlert('Source zip bought','It is yours to download any time from this game\'s page or the Developer Dashboard.');
+  }catch(e){ arcadeAlert('Purchase failed',escHtml(safeUserErrorMessage(e,'source zip purchase'))); }
+}
+// Fills the source zip box on a Back game's details popup.
+async function renderSourceZipSection(gameId){
+  const el=document.getElementById('srcZipSection'); if(!el) return;
+  try{
+    const be=await getBackendActor(false);
+    const info=await be.getSourceZipInfo(gameId);
+    if(document.getElementById('srcZipSection')!==el) return;
+    let access=false;
+    if(S.connected&&S.principal){ try{ access=await be.hasSourceZipAccess(S.principal,gameId); }catch(_){ } }
+    const gid=JSON.stringify(gameId);
+    let html='';
+    if(info.remixOf){
+      const p=getSubmissions().find(s=>s.id===info.remixOf);
+      html+=`<div style='font-size:.8rem;color:#d8b4fe'>🔁 Remixed from ${p?`<a onclick='openGameDetails(${JSON.stringify(p.id)})' style='color:#c084fc;font-weight:700;cursor:pointer;text-decoration:underline'>${escHtml(p.name)}</a> <span style='color:#a78bca'>by ${escHtml(p.dev||'Unknown')}</span>`:`<span style='color:#a78bca'>a game that is no longer in the arcade</span>`}</div>`;
+    }
+    if(info.hasApproved&&access){
+      html+=`<div style='display:flex;align-items:center;gap:10px;flex-wrap:wrap'><span style='font-size:.8rem;color:#d8fbe4'>📦 Source zip · v${Number(info.version)} · ${szFmtBytes(info.totalBytes)}</span>
+        <button class='btn' onclick='sourceZipDownload(${gid},this)' style='font-size:.72rem;padding:5px 12px;border-color:#22d3ee;color:#22d3ee'>Download source zip</button></div>`;
+    } else if(info.forSale){
+      html+=`<div style='display:flex;align-items:center;gap:10px;flex-wrap:wrap'><span style='font-size:.8rem;color:#d8fbe4'>📦 Source zip for remixing · ${szFmtBytes(info.totalBytes)}</span>
+        <button class='btn' onclick='sourceZipBuy(${gid})' style='font-size:.72rem;padding:5px 12px;border-color:var(--gold);color:var(--gold)'>Buy for ${Number(info.priceTokens).toLocaleString()} Tokens</button></div>
+        <div style='font-size:.68rem;color:#8aa0c8'>Buying lets you remix this game and submit your remix to The Back. No refunds.</div>`;
+    }
+    el.innerHTML=html?`<div style='padding:12px 14px;border:1px solid rgba(192,132,252,.25);border-radius:12px;background:rgba(168,85,247,.06);display:grid;gap:8px'>${html}</div>`:'';
+  }catch(e){ console.warn('Source zip section failed:',e); el.innerHTML=''; }
+}
+// Creator (or admin) manager for one game's source zip: upload for review, set the price.
+async function openSourceZipManager(gameId){
+  if(!S.connected) return showConnect();
+  const old=document.getElementById('m-source-zip'); if(old) old.remove();
+  const m=document.createElement('div'); m.id='m-source-zip';
+  m.style.cssText='position:fixed;inset:0;z-index:250;background:rgba(0,0,0,.9);display:grid;place-items:center;backdrop-filter:blur(6px)';
+  m.innerHTML=`<div style='background:linear-gradient(135deg,#0a0e1f,#170a2e);border:1px solid rgba(168,85,247,.5);border-radius:16px;width:min(520px,94vw);max-height:90vh;overflow-y:auto;padding:20px 22px;position:relative'>
+    <div onclick='document.getElementById("m-source-zip").remove()' style='position:absolute;top:10px;right:14px;cursor:pointer;color:#94a3b8;font-size:1.1rem'>✕</div>
+    <div style='font-weight:800;color:#c084fc;letter-spacing:1px;margin-bottom:4px'>📦 SOURCE ZIP</div>
+    <div style='font-size:.85rem;color:#e0e6f0;font-weight:700;margin-bottom:12px'>${escHtml(szGameName(gameId))}</div>
+    <div id='szMgrBody' style='font-size:.8rem;color:#cbd5e1'>Loading…</div></div>`;
+  document.body.appendChild(m);
+  await renderSourceZipManager(gameId);
+}
+async function renderSourceZipManager(gameId){
+  const body=document.getElementById('szMgrBody'); if(!body) return;
+  const gid=JSON.stringify(gameId);
+  try{
+    const be=await getBackendActor(true);
+    const info=await be.getSourceZipInfo(gameId);
+    const price=Number(info.priceTokens);
+    const state=info.hasApproved
+      ?`<span style='color:#22c55e'>Approved</span> · v${Number(info.version)} · ${escHtml(info.filename)} · ${szFmtBytes(info.totalBytes)}`
+      :`<span style='color:#94a3b8'>No approved zip yet</span>`;
+    const pend=info.pendingStatus==='ready'?`<div style='color:#fbbf24;margin-top:4px'>A new zip is waiting for the arcade's review. <a onclick='sourceZipCancelPending(${gid})' style='color:#f87171;cursor:pointer;text-decoration:underline'>Withdraw it</a></div>`
+      :info.pendingStatus==='uploading'?`<div style='color:#fbbf24;margin-top:4px'>An upload was started but not finished. Upload again to replace it.</div>`:'';
+    const saleLine=info.forSale?`<span style='color:#22c55e'>For sale at ${price.toLocaleString()} Tokens</span>`:(info.hasApproved?(price>0?`<span style='color:#fbbf24'>Not for sale while the game is not live</span>`:`<span style='color:#94a3b8'>Not for sale (no price set)</span>`):`<span style='color:#94a3b8'>Not for sale until a zip is approved</span>`);
+    body.innerHTML=`
+      <div style='padding:10px 12px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.08);border-radius:10px;margin-bottom:12px'>
+        <div>${state}</div>${pend}<div style='margin-top:4px'>${saleLine}</div>
+        ${info.hasApproved?`<button class='btn' onclick='sourceZipDownload(${gid},this)' style='margin-top:8px;font-size:.7rem;padding:4px 10px;border-color:#22d3ee;color:#22d3ee'>Download current zip</button>`:''}
+      </div>
+      <div style='font-weight:700;color:#d8b4fe;margin-bottom:4px'>Price</div>
+      <div style='display:flex;gap:8px;align-items:center;margin-bottom:4px'>
+        <input id='szMgrPrice' type='number' min='0' max='${SRC_ZIP_MAX_PRICE}' step='1' value='${price||''}' placeholder='Tokens' style='flex:1;min-width:0;padding:8px 10px;background:#0b1020;border:1px solid #2f4574;border-radius:8px;color:#fff'/>
+        <button class='btn' onclick='sourceZipSavePrice(${gid})' style='font-size:.75rem;padding:6px 14px'>Save price</button>
+      </div>
+      <div style='font-size:.68rem;color:#8aa0c8;margin-bottom:14px'>${SRC_ZIP_MIN_PRICE} to ${SRC_ZIP_MAX_PRICE.toLocaleString()} Tokens (100 Tokens = 1 ICP). Enter 0 to take it off sale. You keep 80% of each sale; 10% goes to the DAO and 10% to the arcade.</div>
+      <div style='font-weight:700;color:#d8b4fe;margin-bottom:4px'>${info.hasApproved?'Upload a new version':'Upload your source zip'}</div>
+      <input id='szMgrFile' type='file' accept='.zip' style='width:100%;font-size:.75rem;color:#cbd5e1;margin-bottom:8px'/>
+      <label style='display:flex;gap:8px;align-items:flex-start;font-size:.72rem;color:#cbd5e1;cursor:pointer;margin-bottom:8px'><input id='szMgrRights' type='checkbox' style='margin-top:2px'/><span>I have the right to sell everything in this zip (code, art, music and any other assets).</span></label>
+      <button class='btn green' onclick='sourceZipUpload(${gid})' style='width:100%;padding:9px;font-size:.8rem'>Upload for review</button>
+      <div style='font-size:.68rem;color:#8aa0c8;margin-top:6px'>Up to 10 MB. This is the clean, readable project buyers will remix. It can be bought once the arcade approves it. Buyers always get your latest approved version. No ticket-game run keys or other secrets in this zip.</div>
+      ${isAdmin()?`<div style='margin-top:14px;padding-top:10px;border-top:1px solid rgba(255,255,255,.08);display:flex;gap:8px;flex-wrap:wrap'><button class='btn' onclick='adminSourceZipBuyers(${gid})' style='font-size:.7rem;padding:4px 10px'>Admin: buyers</button>${info.hasApproved?`<button class='btn' onclick='adminSourceZipRemove(${gid})' style='font-size:.7rem;padding:4px 10px;border-color:#ef4444;color:#ef4444'>Admin: remove approved zip</button>`:''}</div>`:''}
+      <div id='szMgrRes' style='margin-top:10px;font-size:.76rem'></div>`;
+  }catch(e){ body.innerHTML='<span style="color:#ef4444">'+escHtml(safeUserErrorMessage(e,'source zip'))+'</span>'; }
+}
+function szMgrSay(html){ const el=document.getElementById('szMgrRes'); if(el) el.innerHTML=html; }
+async function sourceZipSavePrice(gameId){
+  const v=Math.floor(Number(document.getElementById('szMgrPrice')?.value||0));
+  if(!(v>=0)||(v!==0&&(v<SRC_ZIP_MIN_PRICE||v>SRC_ZIP_MAX_PRICE))){ szMgrSay('<span style="color:#ef4444">Enter 0, or a price from '+SRC_ZIP_MIN_PRICE+' to '+SRC_ZIP_MAX_PRICE.toLocaleString()+' Tokens.</span>'); return; }
+  try{
+    const be=await getBackendActor(true);
+    const r=await be.setSourceZipPrice(gameId,BigInt(v));
+    if(r.err){ szMgrSay('<span style="color:#ef4444">'+escHtml(r.err)+'</span>'); return; }
+    await renderSourceZipManager(gameId); szMgrSay('<span style="color:#22c55e">'+escHtml(r.ok)+'</span>');
+  }catch(e){ szMgrSay('<span style="color:#ef4444">'+escHtml(safeUserErrorMessage(e,'source zip price'))+'</span>'); }
+}
+async function sourceZipUpload(gameId){
+  const file=document.getElementById('szMgrFile')?.files?.[0];
+  if(!file){ szMgrSay('<span style="color:#ef4444">Choose a .zip file first.</span>'); return; }
+  if(!file.name.toLowerCase().endsWith('.zip')){ szMgrSay('<span style="color:#ef4444">Please choose a .zip file.</span>'); return; }
+  if(file.size===0||file.size>SRC_ZIP_MAX_BYTES){ szMgrSay('<span style="color:#ef4444">The zip must be 10 MB or smaller.</span>'); return; }
+  if(!document.getElementById('szMgrRights')?.checked){ szMgrSay('<span style="color:#ef4444">Tick the box to confirm you have the right to sell everything in the zip.</span>'); return; }
+  try{
+    const bytes=new Uint8Array(await file.arrayBuffer());
+    const chunkCount=Math.max(1,Math.ceil(bytes.length/ZIP_QUEUE_CHUNK_BYTES));
+    const be=await getBackendActor(true);
+    szMgrSay('<span style="color:var(--cyan)">Starting upload…</span>');
+    const st=await be.startSourceZipUpload(gameId,szSafeZipName(file.name),BigInt(bytes.length),BigInt(chunkCount),true);
+    if(st.err) throw new Error(st.err);
+    for(let i=0;i<chunkCount;i++){
+      const r=await be.uploadSourceZipChunk(gameId,BigInt(i),Array.from(bytes.slice(i*ZIP_QUEUE_CHUNK_BYTES,Math.min((i+1)*ZIP_QUEUE_CHUNK_BYTES,bytes.length))));
+      if(r.err) throw new Error(r.err);
+      szMgrSay('<span style="color:var(--cyan)">Uploading… ('+(i+1)+'/'+chunkCount+')</span>');
+    }
+    const fin=await be.finalizeSourceZipUpload(gameId);
+    if(fin.err) throw new Error(fin.err);
+    await renderSourceZipManager(gameId); szMgrSay('<span style="color:#22c55e">'+escHtml(fin.ok)+'</span>');
+  }catch(e){ szMgrSay('<span style="color:#ef4444">'+escHtml(safeUserErrorMessage(e,'source zip upload'))+'</span>'); }
+}
+async function sourceZipCancelPending(gameId){
+  try{
+    const be=await getBackendActor(true);
+    const r=await be.cancelSourceZipUpload(gameId);
+    await renderSourceZipManager(gameId); szMgrSay(r.err?'<span style="color:#ef4444">'+escHtml(r.err)+'</span>':'<span style="color:#22c55e">'+escHtml(r.ok)+'</span>');
+  }catch(e){ szMgrSay('<span style="color:#ef4444">'+escHtml(safeUserErrorMessage(e,'source zip'))+'</span>'); }
+}
+// Developer Dashboard: source zips the player has bought.
+async function renderMySourceZips(){
+  const el=document.getElementById('devMySourceZips'); if(!el||!S.connected) return;
+  try{
+    const be=await getBackendActor(true);
+    const rows=await be.getMySourceZips();
+    const body=rows.length?rows.map(r=>{ const g=getSubmissions().find(s=>s.id===r[0]); const d=new Date(Number(r[2])/1e6).toLocaleDateString();
+      return `<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.04)">
+        <div style="min-width:0"><div style="font-weight:700;font-size:.82rem;color:#e0e6f0">${g?escHtml(g.name):'<span style="color:#5a7a9a">Game no longer in the arcade</span>'}</div>
+        <div style="font-size:.66rem;color:#5a7a9a">Bought ${escHtml(d)} for ${Number(r[1]).toLocaleString()} Tokens</div></div>
+        ${g?`<button onclick='sourceZipDownload(${JSON.stringify(r[0])},this)' style="font-size:.62rem;padding:3px 10px;background:rgba(34,211,238,.1);border:1px solid rgba(34,211,238,.45);border-radius:5px;color:#22d3ee;cursor:pointer;white-space:nowrap">Download</button>`:''}</div>`; }).join('')
+      :'<div style="color:#3d6090;font-size:.75rem;padding:8px 0">You have not bought any source zips yet. Games in The Back that sell one show a Buy button on their details page.</div>';
+    el.innerHTML=`<div style="background:rgba(0,0,0,.3);border:1px solid #22d3ee22;border-radius:12px;padding:14px 16px;margin-bottom:14px">
+      <div style="font-weight:800;font-size:.8rem;color:#22d3ee;letter-spacing:2px;margin-bottom:6px">📦 MY SOURCE ZIPS <span style="color:#5a7a9a;font-weight:600">(${rows.length})</span></div>${body}</div>`;
+  }catch(e){ console.warn('My source zips failed:',e); }
+}
+// Submit form: which game is this a remix of?
+async function populateRemixPicker(){
+  const sel=document.getElementById('backSubRemixOf'); if(!sel||!S.connected||!S.principal) return;
+  const keep=sel.value;
+  try{
+    if(!_gameSubsCache){ try{ await refreshGameCache(); }catch(_){ } }
+    const be=await getBackendActor(true);
+    const [mine,listings]=await Promise.all([be.getMySourceZips().catch(()=>[]),be.getSourceZipListings().catch(()=>[])]);
+    const ids=new Set(mine.map(r=>r[0]));
+    const subs=getSubmissions();
+    subs.forEach(s=>{ if(s.principal===S.principalText&&(s.gameTier||s.tier||'backroom')==='backroom'&&s.status==='live'&&!s.paysTickets) ids.add(s.id); });
+    if(isAdmin()) listings.forEach(l=>ids.add(l[0]));
+    const opts=[...ids].map(id=>subs.find(s=>s.id===id)).filter(s=>s&&s.status==='live'&&(s.gameTier||s.tier||'backroom')==='backroom').sort((a,b)=>a.name.localeCompare(b.name));
+    sel.innerHTML="<option value=''>No — this is an original game</option>"+opts.map(s=>`<option value='${escHtml(s.id)}'>Remix of: ${escHtml(s.name)}</option>`).join('');
+    if(keep&&opts.some(s=>s.id===keep)) sel.value=keep;
+    const hint=document.getElementById('backSubRemixHint');
+    if(hint) hint.textContent=opts.length?'Pick the game your submission is based on. Its creator is credited and earns 15% of your tips and source zip sales.':'To submit a remix, first buy the original game\'s source zip from its details page in The Back.';
+  }catch(e){ console.warn('Remix picker failed:',e); }
+}
+// Admin: source zips waiting for review.
+async function renderAdminSourceZipQueue(){
+  const el=document.getElementById('pendingSourceZipList'); if(!el||!isAdmin()) return;
+  try{
+    const be=await getBackendActor(true);
+    const q=await be.adminGetSourceZipQueue();
+    if(q.err){ el.textContent=q.err; return; }
+    if(!q.ok.length){ el.innerHTML='<span style="color:#5a7a9a">No source zips waiting for review.</span>'; return; }
+    if(!_gameSubsCache){ try{ await refreshGameCache(); }catch(_){ } }
+    el.innerHTML=q.ok.map(([gameId,m])=>{ const gid=JSON.stringify(gameId);
+      return `<div style='padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06)'>
+        <div style='font-weight:700;color:#e0e6f0'>${escHtml(szGameName(gameId))} <span style='color:#5a7a9a;font-weight:400'>· v${Number(m.version)} · ${escHtml(m.filename)} · ${szFmtBytes(m.totalBytes)}</span></div>
+        <div style='font-size:.62rem;color:#5a7a9a;margin:2px 0 6px'>Game ID ${escHtml(gameId)} · uploaded by ${escHtml(m.uploader.toText())}</div>
+        <div style='display:flex;gap:6px;flex-wrap:wrap'>
+          <button class='btn' onclick='adminSourceZipDownload(${gid},this)' style='font-size:.68rem;padding:3px 10px;border-color:#22d3ee;color:#22d3ee'>Download to review</button>
+          <button class='btn' onclick='adminSourceZipApprove(${gid})' style='font-size:.68rem;padding:3px 10px;border-color:#22c55e;color:#22c55e'>Approve</button>
+          <button class='btn' onclick='adminSourceZipReject(${gid})' style='font-size:.68rem;padding:3px 10px;border-color:#ef4444;color:#ef4444'>Reject</button>
+        </div></div>`; }).join('');
+  }catch(e){ el.textContent='Could not load the source zip queue.'; console.warn('Source zip queue failed:',e); }
+}
+async function adminSourceZipDownload(gameId,btn){
+  if(!isAdmin()) return;
+  const old=btn?btn.textContent:''; if(btn) btn.disabled=true;
+  try{ const z=await szFetchZip(gameId,true,(d,t)=>{ if(btn) btn.textContent='Downloading '+d+'/'+t+'…'; }); szSaveBlob(z.parts,'REVIEW-'+z.filename);
+    // Remember exactly which upload was downloaded: approval is refused if the creator replaces it afterwards.
+    window._szReviewed=window._szReviewed||{}; window._szReviewed[gameId]=z.createdAt; }
+  catch(e){ arcadeAlert('Download failed',escHtml(safeUserErrorMessage(e,'source zip download'))); }
+  if(btn){btn.disabled=false; btn.textContent=old;}
+}
+async function adminSourceZipApprove(gameId){
+  if(!isAdmin()) return;
+  const reviewed=(window._szReviewed||{})[gameId];
+  if(reviewed===undefined||reviewed===null){ arcadeAlert('Download it first','Press "Download to review" and check the zip before approving. Approval only applies to the exact file you downloaded.'); return; }
+  if(!await arcadeConfirm('Approve source zip','Approve the source zip for <b>'+escHtml(szGameName(gameId))+'</b>?<br><br>Buyers will be able to download exactly the file you just downloaded. If the creator has replaced it since, the approval is refused.')) return;
+  try{ const be=await getBackendActor(true); const r=await be.adminApproveReviewedSourceZip(gameId,BigInt(reviewed)); if(!r.err) delete window._szReviewed[gameId]; arcadeAlert(r.err?'Not approved':'Approved',escHtml(r.err||r.ok)); }
+  catch(e){ arcadeAlert('Not approved',escHtml(safeUserErrorMessage(e,'admin action'))); }
+  renderAdminSourceZipQueue();
+}
+async function adminSourceZipReject(gameId){
+  if(!isAdmin()) return;
+  const reason=await arcadePrompt('Reject source zip','Reason shown to the creator (optional):','');
+  if(reason===null||reason===undefined) return;
+  try{ const be=await getBackendActor(true); const r=await be.adminRejectSourceZip(gameId,String(reason).slice(0,500)); arcadeAlert(r.err?'Not rejected':'Rejected',escHtml(r.err||r.ok)); }
+  catch(e){ arcadeAlert('Not rejected',escHtml(safeUserErrorMessage(e,'admin action'))); }
+  renderAdminSourceZipQueue();
+}
+async function adminSourceZipRemove(gameId){
+  if(!isAdmin()) return;
+  if(!await arcadeConfirm('Remove approved source zip','Remove the approved source zip for <b>'+escHtml(szGameName(gameId))+'</b>?<br><br><span style="color:#ef4444">Everyone who bought it loses the download. This cannot be undone; the creator would have to upload it again.</span>')) return;
+  try{ const be=await getBackendActor(true); const r=await be.adminRemoveSourceZip(gameId); szMgrSay(r.err?'<span style="color:#ef4444">'+escHtml(r.err)+'</span>':''); if(!r.err) await renderSourceZipManager(gameId); }
+  catch(e){ szMgrSay('<span style="color:#ef4444">'+escHtml(safeUserErrorMessage(e,'admin action'))+'</span>'); }
+}
+async function adminSourceZipBuyers(gameId){
+  if(!isAdmin()) return;
+  try{
+    const be=await getBackendActor(true); const r=await be.adminGetSourceZipBuyers(gameId);
+    if(r.err){ szMgrSay('<span style="color:#ef4444">'+escHtml(r.err)+'</span>'); return; }
+    szMgrSay(r.ok.length?'<b>'+r.ok.length+' buyer'+(r.ok.length===1?'':'s')+'</b><br>'+r.ok.map(b=>escHtml(b[0].toText())+' · '+Number(b[1]).toLocaleString()+' Tokens · '+escHtml(new Date(Number(b[2])/1e6).toLocaleDateString())).join('<br>'):'No buyers yet.');
+  }catch(e){ szMgrSay('<span style="color:#ef4444">'+escHtml(safeUserErrorMessage(e,'admin action'))+'</span>'); }
+}
+// ===== END SOURCE ZIP SALES + REMIXES =====
+
 function renderDevDash(){ renderDevDashAsync().catch(e=>console.warn('Dev dashboard failed',e)); }
 // Session #3: game metrics only, all from the backend (no localStorage stats, no money).
 // Session #3 phase 2: creator Details editor (description, category, detail checkboxes).
@@ -10418,6 +10732,7 @@ async function renderDevDashAsync(){
     ${isShow(s)&&s.status==='live'&&spotFull&&!((boostOf.get(s.id)||0)>Date.now())?'<span style="font-size:.55rem;color:#5a7a9a">⚡ Spotlight full</span>':''}
     ${isShow(s)&&s.status==='live'&&(!spotFull||(boostOf.get(s.id)||0)>Date.now())?`<button onclick='devBoostGame(${JSON.stringify(s.id)})' style="font-size:.6rem;padding:3px 10px;background:rgba(255,215,0,.1);border:1px solid rgba(255,215,0,.45);border-radius:5px;color:#ffd700;cursor:pointer">⚡ Boost</button>`:''}
     ${isShow(s)&&s.paysTickets&&s.status==='live'?`<button onclick='devFundTickets(${JSON.stringify(s.id)})' style="font-size:.6rem;padding:3px 10px;background:rgba(57,255,20,.08);border:1px solid rgba(57,255,20,.4);border-radius:5px;color:#39ff14;cursor:pointer">🎟️ Fund Tickets</button>`:''}
+    ${tierOf(s)==='backroom'&&!s.paysTickets&&(s.status==='live'||s.status==='backroom-zip-pending')?`<button onclick='openSourceZipManager(${JSON.stringify(s.id)})' style="font-size:.6rem;padding:3px 10px;background:rgba(168,85,247,.1);border:1px solid rgba(168,85,247,.45);border-radius:5px;color:#c084fc;cursor:pointer;white-space:nowrap">📦 Source zip</button>`:''}
     <button onclick='openDevGameDetails(${JSON.stringify(s.id)})' style="font-size:.6rem;padding:3px 10px;background:rgba(0,170,255,.1);border:1px solid rgba(0,170,255,.4);border-radius:5px;color:#00aaff;cursor:pointer">Details</button>
     </div>
   </div>`;
@@ -10435,7 +10750,9 @@ async function renderDevDashAsync(){
     section('🎟️ SHOWROOM · TICKET GAMES','#39ff14',ticket.length,ticket.map(s=>gameRow(s,ticketExtra(s))).join(''),'No Ticket games yet')+
     section('🪙 SHOWROOM · NON-TICKET GAMES','#8bb4ff',nonTicket.length,nonTicket.map(s=>gameRow(s)).join(''),'No Non-Ticket games yet')+
     section('🎮 THE BACK','#c084fc',back.length,back.map(s=>gameRow(s)).join(''),'No games in The Back yet')+
-    section('🕳️ BLACKHOLE','#ff44aa',holesSorted.length,holesSorted.map(holeRow).join(''),'No Blackhole links yet');
+    section('🕳️ BLACKHOLE','#ff44aa',holesSorted.length,holesSorted.map(holeRow).join(''),'No Blackhole links yet')+
+    '<div id="devMySourceZips"></div>';
+  renderMySourceZips();
 }
 
 // Auto-fill principal on submit form
@@ -12322,6 +12639,7 @@ const ARCADE_SHARE_LANES=[{key:'prizebooth',label:'Prize Booth (listing fees · 
   {key:'ticket',label:'Ticket-game plays (5%)',get:'getShowroomTicketArcadeShareBalance',wd:'adminWithdrawShowroomTicketArcadeShare'},
   {key:'nonticket',label:'Non-ticket game plays (30%)',get:'getShowroomNonTicketArcadeShareBalance',wd:'adminWithdrawShowroomNonTicketArcadeShare'},
   {key:'purchase',label:'Game purchases, all tiers (30%)',get:'getShowroomPurchaseArcadeShareBalance',wd:'adminWithdrawShowroomPurchaseArcadeShare'},
+  {key:'sourcezip',label:'Source zip sales (10%)',get:'getSourceZipArcadeShareBalance',wd:'adminWithdrawSourceZipArcadeShare'},
   {key:'boost',label:'Boost Treasury (creator Spotlight boosts)',get:'getBoostTreasuryBalance',wd:'adminWithdrawBoostTreasury'}
 ];
 const ARCADE_SHARE_FEE_E8S=10000n;
@@ -13904,6 +14222,7 @@ async function renderPendingSubmissionsByTier(){
   const backEl=document.getElementById('pendingBackList');
   const showEl=document.getElementById('pendingShowroomList');
   if(!backEl||!showEl||!isAdmin()) return;
+  renderAdminSourceZipQueue();
   backEl.innerHTML='Loading...'; showEl.innerHTML='Loading...';
   try{
     const be=await getBackendActor(true);
@@ -16991,7 +17310,7 @@ function closeNftDetail(){
 
   ['showProfileModal',showProfileModal],['pickAvatarNft',pickAvatarNft],['saveProfile',saveProfile],['closeProfileModal',closeProfileModal],
   ['filterPlayers',filterPlayers],['openVeteranPortal',openVeteranPortal],['openForumSection',openForumSection],['closeForumSection',closeForumSection],['buyVpNft',buyVpNft],['openThreadDetail',openThreadDetail],['closeThreadDetail',closeThreadDetail],['scanForumUpdates',scanForumUpdates],['renderProfileView',renderProfileView],['openProfileEdit',openProfileEdit],['closeProfileEdit',closeProfileEdit],['saveProfileEdit',saveProfileEdit],['pickEditAvatar',pickEditAvatar],['submitChosenName',submitChosenName],['removeProfilePfp',removeProfilePfp],['closeShowroomEdit',closeShowroomEdit],['saveShowroomEdit',saveShowroomEdit],['toggleShowroomNft',toggleShowroomNft],['viewPublicProfile',viewPublicProfile],['registerPublicPresence',registerPublicPresence],['adminUnban',adminUnban],['renderBanList',renderBanList],['showBanUserModal',showBanUserModal],['showNewPostForm',showNewPostForm],['hideNewPostForm',hideNewPostForm],['submitForumPost',submitForumPost],['submitReply',submitReply],['toggleNestedReplies',toggleNestedReplies],['toggleNestedReplyBox',toggleNestedReplyBox],['deletePost',deletePost],['deleteReply',deleteReply],['adminAddMod',adminAddMod],['adminRemoveMod',adminRemoveMod],['renderModList',renderModList],['adminAddBoost',adminAddBoost],['renderBoostList',renderBoostList],['quickBoostGame',quickBoostGame],['openDaoView',openDaoView],['closeDaoView',closeDaoView],['showDaoRestricted',showDaoRestricted],['openDaoSection',openDaoSection],['closeDaoSection',closeDaoSection],['renderDaoPage',renderDaoPage],['openDaoProposals',openDaoProposals],['closeDaoProposals',closeDaoProposals],['renderDaoThreadList',renderDaoThreadList],['closeDaoThreadDetail',closeDaoThreadDetail],['showDaoNewThread',showDaoNewThread],['hideDaoNewThread',hideDaoNewThread],['submitDaoThread',submitDaoThread],['openDaoThread',openDaoThread],['submitDaoReply',submitDaoReply],['deleteDaoPost',deleteDaoPost],['deleteDaoReply',deleteDaoReply],['renderDaoMain',renderDaoMain],['rescanEditProfileNfts',rescanEditProfileNfts],['showCreateProposal',showCreateProposal],['hideCreateProposal',hideCreateProposal],['submitProposal',submitProposal],['castVote',castVote],['viewProposal',viewProposal],['submitProposalReply',submitProposalReply],['deleteProposal',deleteProposal],['saveAdminResponse',saveAdminResponse],['removeAdminResponse',removeAdminResponse],['previewProposalImages',previewProposalImages],['removeProposalImage',removeProposalImage],['viewProposalImage',viewProposalImage],
-  ['updateProfileDisplay',updateProfileDisplay],['uploadGamePreview',uploadGamePreview],['uploadGameToChain',uploadGameToChain],['setUploadGameTier',setUploadGameTier],['updateUploadGameActionBtnVisibility',updateUploadGameActionBtnVisibility],['updateShowSubMonetizationUi',updateShowSubMonetizationUi],['adminSetPendingGamePricing',adminSetPendingGamePricing],['submitGameNavigate',submitGameNavigate],['refreshAdminPendingSubmissionSelect',refreshAdminPendingSubmissionSelect],['loadAdminPendingSubmissionTarget',loadAdminPendingSubmissionTarget],['useAdminPendingThumbnail',useAdminPendingThumbnail],['swapAdminPendingThumbnail',swapAdminPendingThumbnail],['handleAdminPendingThumbnailSwap',handleAdminPendingThumbnailSwap],['clearAdminPendingSubmissionPicker',clearAdminPendingSubmissionPicker],['refreshAdminGameUpdateSelect',refreshAdminGameUpdateSelect],['loadAdminGameUpdateTarget',loadAdminGameUpdateTarget],['selectAdminGameUpdateTarget',selectAdminGameUpdateTarget],['adminSuspendGame',adminSuspendGame],['adminRelistGame',adminRelistGame],['adminDeleteGamePermanently',adminDeleteGamePermanently],['loadTreasuryInfo',loadTreasuryInfo],['fillMaxTreasuryWithdraw',fillMaxTreasuryWithdraw],['adminWithdrawTreasury',adminWithdrawTreasury],['copyCommonOperatingWithdrawAddress',copyCommonOperatingWithdrawAddress],['adminAwardDevBadge',adminAwardDevBadge],['adminAwardArtistBadge',adminAwardArtistBadge],['checkJackpotNotifications',checkJackpotNotifications],['showJackpotPopup',showJackpotPopup],['openCollectionBrowser',openCollectionBrowser],['openCollectionManager',openCollectionManager],['recoverNftFind',recoverNftFind],['recoverNftPick',recoverNftPick],['recoverNftSend',recoverNftSend],['uploadRunKeyGenerate',uploadRunKeyGenerate],['updateUploadTicketSetupVisibility',updateUploadTicketSetupVisibility],['gamePlacementChanged',gamePlacementChanged],['saveGamePlacement',saveGamePlacement],['renderGamePlacementPanel',renderGamePlacementPanel],['uploadGameTypeChanged',uploadGameTypeChanged],['adminChangeGameType',adminChangeGameType],['chooseNameUpdateCount',chooseNameUpdateCount],['adminEditPendingNftPrice',adminEditPendingNftPrice],['openCollectionPricing',openCollectionPricing],['colPricingFillAll',colPricingFillAll],['colPricingSave',colPricingSave],['colPricingClear',colPricingClear],['adminToggleNftGrail',adminToggleNftGrail],['adminToggleSpotlight',adminToggleSpotlight],['adminEditNftPrice',adminEditNftPrice],['adminEditNftAbility',adminEditNftAbility],['adminClearNftAbility',adminClearNftAbility],['openAbilityPicker',openAbilityPicker],['applyAbilityToTokens',applyAbilityToTokens],['clearAbilityFromTokens',clearAbilityFromTokens],['colMgrSelectAll',colMgrSelectAll],['colMgrDeselectAll',colMgrDeselectAll],['colMgrAssignSelected',colMgrAssignSelected],['openDisabledAbilities',openDisabledAbilities],['toggleAbilityState',toggleAbilityState],['adminCreateCollection',adminCreateCollection],['adminLoadCollections',adminLoadCollections],['adminMintCollection',adminMintCollection],['adminDeleteCol',adminDeleteCol],
+  ['updateProfileDisplay',updateProfileDisplay],['uploadGamePreview',uploadGamePreview],['uploadGameToChain',uploadGameToChain],['setUploadGameTier',setUploadGameTier],['updateUploadGameActionBtnVisibility',updateUploadGameActionBtnVisibility],['updateShowSubMonetizationUi',updateShowSubMonetizationUi],['adminSetPendingGamePricing',adminSetPendingGamePricing],['submitGameNavigate',submitGameNavigate],['refreshAdminPendingSubmissionSelect',refreshAdminPendingSubmissionSelect],['loadAdminPendingSubmissionTarget',loadAdminPendingSubmissionTarget],['useAdminPendingThumbnail',useAdminPendingThumbnail],['swapAdminPendingThumbnail',swapAdminPendingThumbnail],['handleAdminPendingThumbnailSwap',handleAdminPendingThumbnailSwap],['clearAdminPendingSubmissionPicker',clearAdminPendingSubmissionPicker],['refreshAdminGameUpdateSelect',refreshAdminGameUpdateSelect],['loadAdminGameUpdateTarget',loadAdminGameUpdateTarget],['selectAdminGameUpdateTarget',selectAdminGameUpdateTarget],['adminSuspendGame',adminSuspendGame],['adminRelistGame',adminRelistGame],['adminDeleteGamePermanently',adminDeleteGamePermanently],['loadTreasuryInfo',loadTreasuryInfo],['fillMaxTreasuryWithdraw',fillMaxTreasuryWithdraw],['adminWithdrawTreasury',adminWithdrawTreasury],['copyCommonOperatingWithdrawAddress',copyCommonOperatingWithdrawAddress],['adminAwardDevBadge',adminAwardDevBadge],['adminAwardArtistBadge',adminAwardArtistBadge],['checkJackpotNotifications',checkJackpotNotifications],['showJackpotPopup',showJackpotPopup],['openCollectionBrowser',openCollectionBrowser],['openCollectionManager',openCollectionManager],['sourceZipDownload',sourceZipDownload],['sourceZipBuy',sourceZipBuy],['openSourceZipManager',openSourceZipManager],['sourceZipSavePrice',sourceZipSavePrice],['sourceZipUpload',sourceZipUpload],['sourceZipCancelPending',sourceZipCancelPending],['populateRemixPicker',populateRemixPicker],['adminSourceZipDownload',adminSourceZipDownload],['adminSourceZipApprove',adminSourceZipApprove],['adminSourceZipReject',adminSourceZipReject],['adminSourceZipRemove',adminSourceZipRemove],['adminSourceZipBuyers',adminSourceZipBuyers],['recoverNftFind',recoverNftFind],['recoverNftPick',recoverNftPick],['recoverNftSend',recoverNftSend],['uploadRunKeyGenerate',uploadRunKeyGenerate],['updateUploadTicketSetupVisibility',updateUploadTicketSetupVisibility],['gamePlacementChanged',gamePlacementChanged],['saveGamePlacement',saveGamePlacement],['renderGamePlacementPanel',renderGamePlacementPanel],['uploadGameTypeChanged',uploadGameTypeChanged],['adminChangeGameType',adminChangeGameType],['chooseNameUpdateCount',chooseNameUpdateCount],['adminEditPendingNftPrice',adminEditPendingNftPrice],['openCollectionPricing',openCollectionPricing],['colPricingFillAll',colPricingFillAll],['colPricingSave',colPricingSave],['colPricingClear',colPricingClear],['adminToggleNftGrail',adminToggleNftGrail],['adminToggleSpotlight',adminToggleSpotlight],['adminEditNftPrice',adminEditNftPrice],['adminEditNftAbility',adminEditNftAbility],['adminClearNftAbility',adminClearNftAbility],['openAbilityPicker',openAbilityPicker],['applyAbilityToTokens',applyAbilityToTokens],['clearAbilityFromTokens',clearAbilityFromTokens],['colMgrSelectAll',colMgrSelectAll],['colMgrDeselectAll',colMgrDeselectAll],['colMgrAssignSelected',colMgrAssignSelected],['openDisabledAbilities',openDisabledAbilities],['toggleAbilityState',toggleAbilityState],['adminCreateCollection',adminCreateCollection],['adminLoadCollections',adminLoadCollections],['adminMintCollection',adminMintCollection],['adminDeleteCol',adminDeleteCol],
   ['runTreasuryScan',runTreasuryScan],
   ['closeNftDetail',closeNftDetail],
   ['submitExistingNft',submitExistingNft],['switchNftTab',switchNftTab],['resetExistingNftFlow',resetExistingNftFlow],['renderMyNftSubmissions',renderMyNftSubmissions],['showUserNftDetail',showUserNftDetail],
@@ -17070,7 +17389,7 @@ function showViewHooked(v){
   if(v==='dao-dashboard') loadDaoDashboard();
   if(v==='prizes'){renderNftShop(); showTab('shop'); const pb=document.getElementById('prizeBoothBottomBtns'); if(pb) pb.style.display='flex';}
   if(v==='submit'){if(S.principalText&&qs('subPrincipal')) qs('subPrincipal').value=S.principalText; const p=getProfile(); if(p&&p.name&&qs('subDev')) qs('subDev').value=p.name;}
-  if(v==='back-submit'){const p=getProfile(); if(p&&p.name&&qs('backSubDev')) qs('backSubDev').value=p.name; refreshBackSubmissionFeeDisplay().catch(()=>{}); submitVpGate('backSub').catch(()=>{});}
+  if(v==='back-submit'){populateRemixPicker(); const p=getProfile(); if(p&&p.name&&qs('backSubDev')) qs('backSubDev').value=p.name; refreshBackSubmissionFeeDisplay().catch(()=>{}); submitVpGate('backSub').catch(()=>{});}
   if(v==='showroom-submit'){submitVpGate('showSub').catch(()=>{}); if(S.principalText&&qs('showSubPrincipal')) qs('showSubPrincipal').value=S.principalText; const p=getProfile(); if(p&&p.name&&qs('showSubDev')) qs('showSubDev').value=p.name;}
   if(v==='nft-upload'){if(S.principalText){if(qs('nftUpPrincipal'))qs('nftUpPrincipal').value=S.principalText;if(qs('nftExPrincipal'))qs('nftExPrincipal').value=S.principalText;} renderMyNftSubmissions();}
   if(v==='admin'){const ok=isAdmin();qs('adminAccessMsg').style.display=ok?'none':'block';qs('adminContent').style.display=ok?'block':'none';if(ok){switchAdminTab('treasury');renderNftAdminList();renderGameAdminList();refreshAdminGameUpdateSelect();loadTreasuryStats();loadTreasuryInfo();loadTicketReserveFundingAdmin();loadModeratorsFromChain().then(()=>renderModList());renderBoostList();renderBanList();adminLoadCollections();loadExtColRegistry();}}
