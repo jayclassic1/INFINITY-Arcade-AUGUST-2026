@@ -4536,6 +4536,22 @@ persistent actor ArcadeBackend {
     if (gameSubmissionInFlight.get(caller) == ?true) {
       return #err("A submission is already being processed. Please wait a moment and try again.");
     };
+    if (isAdmin(caller)) {
+      // Admin uploads pay no submission fee: no ledger call, and nothing is logged as fee revenue.
+      let id = genGameId();
+      let game : GameSubmission = {
+        id = id; name = name; developer = developer; url = ""; thumbnailUrl = thumbnailUrl;
+        description = description; compatibility = compatibility; creator = caller;
+        gameTier = "backroom"; status = "backroom-zip-pending";
+        feePaid = 0; showroomFeePaid = 0; txId = 0; createdAt = Time.now();
+      };
+      gameSubmissions.put(id, game);
+      switch (remixParent) {
+        case (?parentId) { remixParents := Trie.put(remixParents, szKey(id), Text.equal, parentId).0 };
+        case null {};
+      };
+      return #ok(id);
+    };
     gameSubmissionInFlight.put(caller, true);
 
     let ledgerFeeE8s = 10_000;
@@ -5017,6 +5033,9 @@ persistent actor ArcadeBackend {
   };
 
   public query func getSourceZipArcadeShareBalance() : async Nat { sourceZipArcadeShareE8s };
+
+  /// True when the caller pays no game submission fee (admins). The site asks this before showing a fee.
+  public shared query(msg) func submissionFeeWaived() : async Bool { isAdmin(msg.caller) };
 
   /// Admin-only withdrawal from the source zip arcade-share accumulator.
   public shared(msg) func adminWithdrawSourceZipArcadeShare(destination : Account, amountE8s : Nat) : async Result.Result<Nat, Text> {
@@ -5708,6 +5727,19 @@ persistent actor ArcadeBackend {
     if (hasPendingGameSubmission(caller)) return #err("You already have a submission pending admin review. Please wait for it to be approved or rejected before submitting another.");
     if (gameSubmissionInFlight.get(caller) == ?true) {
       return #err("A submission is already being processed. Please wait a moment and try again.");
+    };
+    if (isAdmin(caller)) {
+      // Admin uploads pay no submission fee: no ledger call, and nothing is logged as fee revenue.
+      // With no fee there is no automatic ticket-pool seed; admin funds the pool separately.
+      let id = genGameId();
+      let game : GameSubmission = {
+        id = id; name = name; developer = developer; url = ""; thumbnailUrl = thumbnailUrl;
+        description = description; compatibility = compatibility; creator = caller;
+        gameTier = "showroom"; status = "showroom-zip-pending";
+        feePaid = 0; showroomFeePaid = 0; txId = 0; createdAt = Time.now();
+      };
+      gameSubmissions.put(id, game);
+      return #ok(id);
     };
     gameSubmissionInFlight.put(caller, true);
 

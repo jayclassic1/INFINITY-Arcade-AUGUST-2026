@@ -6692,6 +6692,7 @@ function backendIdl({IDL}){
     remixEligibility:IDL.Func([IDL.Text],[Result],['query']),
     getRemixEarnings:IDL.Func([IDL.Principal],[IDL.Nat],['query']),
     getSourceZipArcadeShareBalance:IDL.Func([],[IDL.Nat],['query']),
+    submissionFeeWaived:IDL.Func([],[IDL.Bool],['query']),
     adminWithdrawSourceZipArcadeShare:IDL.Func([IDL.Record({owner:IDL.Principal,subaccount:IDL.Opt(IDL.Vec(IDL.Nat8))}),IDL.Nat],[ResultNat],[]),
     submitRemixWithPayment:IDL.Func([IDL.Text,IDL.Text,IDL.Text,IDL.Text,IDL.Text,IDL.Text],[Result],[]),
     getMaxMxp:IDL.Func([],[IDL.Nat],['query']),
@@ -8710,6 +8711,10 @@ async function handleSubmissionThumbUpload(input,formPrefix){
   reader.readAsDataURL(file);
 }
 
+// The backend decides who pays no submission fee; if it cannot be asked, the normal fee prompt shows.
+async function submissionFeeWaived(){
+  try{ if(!S.identity) return false; const be=await getBackendActor(true); return (await be.submissionFeeWaived())===true; }catch(_e){ return false; }
+}
 async function refreshBackSubmissionFeeDisplay(){
   const note=qs('backSubFeeNote');
   if(!note) return;
@@ -8717,7 +8722,7 @@ async function refreshBackSubmissionFeeDisplay(){
     const be=await getBackendActor();
     const cfg=await be.getSubmissionFeeConfig();
     const icpFee=(Number(cfg.backSubmitFeeIcpE8s||1000000000)/1e8).toFixed(2);
-    note.textContent=`Pays ${icpFee} ICP from your arcade deposit, plus standard network fee.`;
+    note.textContent=(await submissionFeeWaived())?'No submission fee: you are submitting as admin.':`Pays ${icpFee} ICP from your arcade deposit, plus standard network fee.`;
   }catch(_e){
     note.textContent='Pays 10 ICP from your arcade deposit, plus network fee.';
   }
@@ -8771,7 +8776,8 @@ async function submitBackGame(){
   if(!thumbFile){qs(resId).textContent='Please choose a thumbnail image'; return;}
   if(!S.identity) return alert('Please connect your wallet to pay the submission fee');
   if(!await submitVpGate('backSub')){ qs(resId).innerHTML='<span style="color:#fde68a">A Voting Power Badge (Level 1) from the Prize Booth is required to submit a game.</span>'; return; }
-  if(!await arcadeConfirm('Submission Fee: 10 ICP','10 ICP will be deducted from your arcade deposit.<br><span style="color:#ef4444;font-size:.8rem">Non-refundable. Your game and thumbnail will be reviewed by admin before going live.</span>')) return;
+  if(await submissionFeeWaived()){ if(!await arcadeConfirm('No submission fee (admin)','You are submitting as admin, so no ICP is charged.<br><span style="font-size:.8rem;color:#cbd5e1">The game still appears in your review queue before it goes live.</span>')) return; }
+  else if(!await arcadeConfirm('Submission Fee: 10 ICP','10 ICP will be deducted from your arcade deposit.<br><span style="color:#ef4444;font-size:.8rem">Non-refundable. Your game and thumbnail will be reviewed by admin before going live.</span>')) return;
   qs(resId).innerHTML='<span style="color:var(--cyan)">Submitting game...</span>';
   try{
     const be=await getBackendActor(true);
@@ -8839,7 +8845,8 @@ async function submitShowroomGame(){
   if(!thumbFile){qs(resId).textContent='Please choose a thumbnail image'; return;}
   if(!S.identity) return alert('Please connect your wallet to pay the submission fee');
   if(!await submitVpGate('showSub')){ qs(resId).innerHTML='<span style="color:#fde68a">A Voting Power Badge (Level 1) from the Prize Booth is required to submit a game.</span>'; return; }
-  if(!await arcadeConfirm('Submission Fee: 25 ICP','25 ICP (+0.0002 ICP ledger fees, one of which covers moving your ticket-pool seed) will be deducted from your arcade deposit.<br><span style="color:#ef4444;font-size:.8rem">Non-refundable. Your game and thumbnail will be reviewed by admin before going live in Showroom.</span>')) return;
+  if(await submissionFeeWaived()){ if(!await arcadeConfirm('No submission fee (admin)','You are submitting as admin, so no ICP is charged.<br><span style="font-size:.8rem;color:#cbd5e1">The game still appears in your review queue before it goes live.</span>')) return; }
+  else if(!await arcadeConfirm('Submission Fee: 25 ICP','25 ICP (+0.0002 ICP ledger fees, one of which covers moving your ticket-pool seed) will be deducted from your arcade deposit.<br><span style="color:#ef4444;font-size:.8rem">Non-refundable. Your game and thumbnail will be reviewed by admin before going live in Showroom.</span>')) return;
   qs(resId).innerHTML='<span style="color:var(--cyan)">Submitting game...</span>';
   try{
     const be=await getBackendActor(true);
