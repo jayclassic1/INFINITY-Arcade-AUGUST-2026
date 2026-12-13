@@ -634,6 +634,10 @@ function safeUrl(u){u=String(u??'').trim();if(/[\s"'<>\\]/.test(u))return '';if(
 <div id='prizeBoothBottomBtns' style='display:none'></div>
 <div id='collectionTopBtns' style='display:none'></div>
 <div id='nftCollection' style='display:none;padding-top:55px'>
+<div id='gamesCollectionSection' style='display:none;margin:0 clamp(8px,3vw,30px) 12px;background:rgba(4,8,20,.88);border:1px solid rgba(34,197,94,.3);border-radius:10px;padding:8px 12px'>
+<div style='font-size:.7rem;font-weight:800;color:#22c55e;margin-bottom:5px;letter-spacing:2px;text-shadow:0 0 10px rgba(34,197,94,.4)'>GAMES</div>
+<div id='gamesCollectionRow' style='display:flex;gap:16px;overflow-x:auto;padding:14px 12px;scrollbar-width:thin;scrollbar-color:rgba(34,197,94,.3) transparent'></div>
+</div>
 <div class='games' id='nftCollectionGrid' style='grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:8px;padding:0 clamp(8px,3vw,30px);justify-items:center;max-width:100%'></div>
 <div id='nftCollectionEmpty' style='display:none;margin-top:40px'></div>
 </div>
@@ -3179,7 +3183,7 @@ function renderProfileView(){
     let jw='';
     for(const w of wins) jw+=profileRow(`🎉 +${Number(w.jackpotTickets).toLocaleString()} bonus tickets · ${nameOf(w.gameId)}`,new Date(Number(w.timestamp)/1e6).toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'}));
     html+=profileSection('🎉 JACKPOT WINS','#a855f7',jw||profileEmpty('No jackpot wins yet.'));
-    if(mine.length) html+=profileSection('🕹️ GAMES MADE','#22c55e',`<div style='display:flex;flex-wrap:wrap;gap:8px'>${mine.map(g=>`<span class='pf-game-chip'>${escHtml(g.name)}</span>`).join('')}</div>`);
+    if(mine.length) html+=profileSection('🕹️ GAMES MADE','#22c55e',`<div style='display:flex;flex-wrap:wrap;gap:16px;padding:8px 4px'>${mine.map(gameCollectionCardHtml).join('')}</div>`);
     const box=qs('profileExtraSections'); if(box) box.innerHTML=html;
   }catch(e){ console.warn('Profile sections failed:',e); }})();
   // Wall + Collection (one on-chain scan for both)
@@ -6770,6 +6774,7 @@ function backendIdl({IDL}){
     adminRelistGame:IDL.Func([IDL.Text],[Result],[]),
     adminDeleteGamePermanently:IDL.Func([IDL.Text],[Result],[]),
     getGameSubmissions:IDL.Func([],[IDL.Vec(GameSubmission)],['query']),
+    getMyGameCards:IDL.Func([],[IDL.Vec(GameSubmission)],['query']),
     adminGetAllGames:IDL.Func([],[IDL.Vec(GameSubmission)],[]),
     adminRetireBreaker:IDL.Func([IDL.Text,IDL.Principal],[IDL.Variant({ok:IDL.Text,err:IDL.Text})],[]),
     adminRetireBreakerCurrent:IDL.Func([IDL.Text],[IDL.Variant({ok:IDL.Text,err:IDL.Text})],[]),
@@ -8244,6 +8249,7 @@ async function renderCollection(forceRefresh=false){
   const grid=qs('nftCollectionGrid');
   const empty=qs('nftCollectionEmpty');
   if(!grid||!empty) return;
+  renderGamesCollection().catch(e=>console.warn('Games collection failed:',e));
 
   const scanBtn=document.getElementById('scanBtn');
 
@@ -8439,6 +8445,67 @@ async function withdrawNft(tokenId,canisterId){
   }
 }
 
+// ===== GAME CARDS (My Collection > Games) + REMIX BADGES =====
+// A remix's level is how many games sit above it in its remix chain (1 = remix of an original).
+let _remixLinks=new Map();
+function remixLevelOf(id){
+  let level=0, cur=id; const seen=new Set();
+  while(_remixLinks.has(cur)&&!seen.has(cur)&&level<99){ seen.add(cur); cur=_remixLinks.get(cur); level++; }
+  return level;
+}
+function remixBadgeColor(level){ return level>=3?'#ffd700':level===2?'#c084fc':'#22d3ee'; }
+function remixBadgeHtml(id,extraStyle){
+  const level=remixLevelOf(id); if(!level) return '';
+  const c=remixBadgeColor(level);
+  return `<span title='Remix, level ${level}' style='display:inline-block;padding:1px 7px;border:1px solid ${c};border-radius:999px;color:${c};background:rgba(0,0,0,.6);font-size:.52rem;font-weight:900;letter-spacing:1px;line-height:1.5;text-shadow:0 0 6px ${c}88;white-space:nowrap;${extraStyle||''}'>REMIX${level>1?' '+level:''}</span>`;
+}
+function gameCollectionCardHtml(g){
+  const suspended=g.status==='suspended';
+  const isBack=(g.gameTier||g.tier)==='backroom';
+  // Showroom cards are gold, Back cards dark purple; both get a neon outline.
+  const c=suspended?'#888':(isBack?'#7c3aed':'#ffd700');
+  const glow=suspended?'0 0 8px rgba(136,136,136,.3)':`0 0 6px ${c},0 0 16px ${c}cc,0 0 30px ${c}66,inset 0 0 8px ${c}44`;
+  const thumbUrl=g.thumb?safeUrl(g.thumb):'';
+  const img=thumbUrl?`<img src='${thumbUrl}' style='width:100%;height:100%;object-fit:cover;display:block'/>`:`<span style='font-size:2rem'>🎮</span>`;
+  const badge=remixBadgeHtml(g.id,'position:absolute;top:4px;left:4px');
+  return `<div class='card' onclick='openGameCollectionCard(${JSON.stringify(g.id)})' title='${suspended?'Suspended':escHtml(g.name)}' style='position:relative;flex-shrink:0;padding:0;overflow:hidden;width:120px;max-width:120px;border:2px solid ${c};box-shadow:${glow};cursor:pointer'>
+    <div style='height:100px;background:#0a0a1a;overflow:hidden;display:grid;place-items:center;${suspended?'filter:grayscale(.7) brightness(.55)':''}'>${img}</div>
+    ${badge}
+    <div style='padding:4px 6px;text-align:center'>
+      <b style='font-size:.65rem;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${suspended?'color:#aaa':''}'>${escHtml(g.name)}</b>
+      <div style='font-size:.5rem;font-weight:700;color:${suspended?'#fbbf24':(isBack?'#a78bfa':'#ffd700')}'>${suspended?'SUSPENDED':(isBack?'The Back':'Showroom')}</div>
+    </div>
+  </div>`;
+}
+// Your own game opens your creator tools; anyone else's opens its details.
+function openGameCollectionCard(id){
+  const g=(window._myGameCards||[]).find(x=>x.id===id)||getSubmissions().find(x=>x.id===id);
+  if(g&&S.principalText&&g.principal===S.principalText){ showView('devdash'); return; }
+  if(g&&g.status==='suspended') return;
+  openGameDetails(id);
+}
+// The Games category at the top of My Collection: one card for each game you published.
+async function renderGamesCollection(){
+  const sec=document.getElementById('gamesCollectionSection'), row=document.getElementById('gamesCollectionRow');
+  if(!sec||!row) return;
+  if(!S.connected||!S.principalText){ sec.style.display='none'; row.innerHTML=''; return; }
+  const me=S.principalText;
+  let mine=null;
+  try{ if(!_gameSubsCache) await refreshGameCache(); }catch(_){}
+  try{
+    const be=await getBackendActor(true);
+    const raw=await be.getMyGameCards();
+    mine=raw.map(g=>normalizeGameSubmission(g,null,null));
+  }catch(e){ console.warn('My game cards fetch failed:',e); }
+  if(!mine) mine=getSubmissions().filter(g=>g.principal===me&&(!g.status||g.status==='live'));
+  if(S.principalText!==me) return;
+  mine.sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+  window._myGameCards=mine;
+  if(!mine.length){ sec.style.display='none'; row.innerHTML=''; return; }
+  row.innerHTML=mine.map(gameCollectionCardHtml).join('');
+  sec.style.display='';
+}
+
 // === GAME SUBMISSION & BACKROOM (On-Chain v2) ===
 const PLAYS_KEY='arcade_play_stats';
 let _gameSubsCache=null; let _gameSubsCacheTime=0;
@@ -8451,14 +8518,16 @@ async function getSubmissionsAsync(){
     // real paysTickets/tokenCost actually reaches the player-facing cache, not just admin's own
     // views of it. Previously these were silently absent everywhere, so every game always fell
     // back to hardcoded defaults (ticket-game, 1 token/play) regardless of what was actually set.
-    const [games,monEntries,pricingEntries,favEntries,lmpIds,hopIds]=await Promise.all([
+    const [games,monEntries,pricingEntries,favEntries,lmpIds,hopIds,remixLinkEntries]=await Promise.all([
       be.getGameSubmissions(),
       be.getAllGameMonetization().catch(()=>[]),
       be.getAllGamePricing().catch(()=>[]),
       be.getDaoFavourites().catch(()=>[]),
       be.getLocalMultiplayerGameIds().catch(()=>[]),
       be.getShowroomHopefulGameIds().catch(()=>[]),
+      be.getRemixLinks().catch(()=>null),
     ]);
+    if(remixLinkEntries) _remixLinks=new Map(remixLinkEntries.map(([child,parent])=>[child,parent]));
     const monMap=new Map(monEntries.map(([id,v])=>[id,v]));
     const pricingMap=new Map(pricingEntries.map(([id,v])=>[id,v]));
     _gameSubsCache=games.map(g=>normalizeGameSubmission(g,monMap,pricingMap));
@@ -9002,7 +9071,7 @@ async function renderShowroom(){
 
   function gameCard(s,borderColor,isSpotlight){
     const detailsBtn=`<div onclick='event.stopPropagation();openGameDetails("${s.id}")' style='padding:3px 8px;text-align:center;font-size:.6rem;color:var(--cyan);cursor:pointer;border-top:1px solid rgba(255,255,255,.08);letter-spacing:.5px;transition:color .2s' onmouseenter='this.style.color="#fff"' onmouseleave='this.style.color="var(--cyan)"'>DETAILS</div>`;
-    const creatorStatsRow=`<div style='padding:8px 9px 6px;background:rgba(2,6,23,.5);border-bottom:1px solid rgba(255,255,255,.06)'><div style='font-weight:800;font-size:.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>${escHtml(s.name)}</div>${s.paysTickets!==false?`<div data-game-tickets-key='${escHtml(s.id)}' style='margin-top:3px;font-size:.58rem;font-weight:900;letter-spacing:.2px;color:#eaf2ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis' title='Tickets available to win in this game (rounded)'>${renderGameCardTicketsLine({ticketPool:null})}</div>`:''}</div>`;
+    const creatorStatsRow=`<div style='padding:8px 9px 6px;background:rgba(2,6,23,.5);border-bottom:1px solid rgba(255,255,255,.06)'><div style='font-weight:800;font-size:.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>${escHtml(s.name)}</div>${remixBadgeHtml(s.id,'margin-top:3px')}${s.paysTickets!==false?`<div data-game-tickets-key='${escHtml(s.id)}' style='margin-top:3px;font-size:.58rem;font-weight:900;letter-spacing:.2px;color:#eaf2ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis' title='Tickets available to win in this game (rounded)'>${renderGameCardTicketsLine({ticketPool:null})}</div>`:''}</div>`;
     const statsRow=renderGameCardStatsSlot(s.id,s.paysTickets!==false);
     if(isSpotlight){
       return `<div onclick='openBackroomGame("${s.id}")' style='min-width:140px;max-width:140px;margin:5px 7px;cursor:pointer;border-radius:10px;overflow:hidden;background:rgba(0,0,0,.5);backdrop-filter:blur(4px);transition:transform .18s ease,box-shadow .18s ease;flex-shrink:0;border:2px solid transparent;background-image:linear-gradient(#0a0a1a,#0a0a1a),linear-gradient(135deg,#ff0000,#ff8800,#ffff00,#00ff00,#0088ff,#8800ff,#ff0000);background-origin:border-box;background-clip:padding-box,border-box;box-shadow:0 0 8px rgba(255,0,100,.25),0 0 16px rgba(0,150,255,.15);position:relative;transform-origin:center' onmouseenter='this.style.transform="translateY(-2px) scale(1.04)";this.style.zIndex="5";this.style.boxShadow="0 0 16px rgba(255,0,100,.4),0 0 30px rgba(0,150,255,.3)"' onmouseleave='this.style.transform="translateY(0) scale(1)";this.style.zIndex="";this.style.boxShadow="0 0 8px rgba(255,0,100,.25),0 0 16px rgba(0,150,255,.15)"'>
@@ -9134,7 +9203,7 @@ async function renderBackroom(){
       ?`min-width:140px;max-width:140px;cursor:pointer;border-radius:10px;overflow:hidden;background:rgba(0,0,0,.5);backdrop-filter:blur(4px);transition:all .2s;flex-shrink:0;border:2px solid transparent;background-image:linear-gradient(#0a0a1a,#0a0a1a),linear-gradient(135deg,#ff0000,#ff8800,#ffff00,#00ff00,#0088ff,#8800ff,#ff0000);background-origin:border-box;background-clip:padding-box,border-box;box-shadow:0 0 8px rgba(255,0,100,.25),0 0 16px rgba(0,150,255,.15)`
       :`min-width:140px;max-width:140px;cursor:pointer;border-radius:10px;border:2px solid ${borderColor};overflow:hidden;background:rgba(0,0,0,.5);backdrop-filter:blur(4px);transition:all .2s;flex-shrink:0`;
     return `<div onclick='openBackroomGame("${s.id}")' data-k='back-card-nogrow' style='${cardStyle}' onmouseenter='this.style.filter="brightness(1.18)"' onmouseleave='this.style.filter=""'>
-      ${thumbDiv}
+      <div style='position:relative'>${thumbDiv}${remixBadgeHtml(s.id,'position:absolute;top:5px;left:5px')}</div>
       ${bottomRow}
     </div>`;
   }
@@ -9782,6 +9851,8 @@ async function buyGame(id){
 // === Ticket run game-over screen + 2-hour session limit ===
 (function(){ if(document.getElementById('sessionUiStyles')) return; const st=document.createElement('style'); st.id='sessionUiStyles'; st.textContent=`
 #arcadeStartOverlay{display:none!important}
+body:has(#gameIframe) .view{visibility:hidden!important}
+body:has(#gameIframe) #particles{display:none!important}
 #coinBuyBtn{border:2px solid transparent!important;color:#fff!important;font-weight:800!important;
   background:linear-gradient(#0b0b14,#0b0b14) padding-box,linear-gradient(90deg,#ff3cac,#ffd700,#39ff14,#00aaff,#a855f7,#ff3cac) border-box!important;
   background-size:100% 100%,300% 100%!important;animation:buyRainbow 3s linear infinite,buyGlow 3s linear infinite}
@@ -9891,7 +9962,7 @@ async function openCategoryPage(room,category){
         ${games.length?games.map(s=>`<div onclick='document.getElementById("m-category-page").remove();openBackroomGame("${s.id}")' style='cursor:pointer;border-radius:10px;border:2px solid ${borderColor};overflow:hidden;background:rgba(0,0,0,.5);backdrop-filter:blur(4px);transition:all .2s' onmouseenter='this.style.position="relative";this.style.zIndex="5";this.style.transform="scale(1.03)"' onmouseleave='this.style.position="";this.style.zIndex="";this.style.transform="scale(1)"'>
           ${s.thumb?`<img src='${safeUrl(s.thumb)}' style='width:100%;height:100px;object-fit:cover'/>`:`<div style='height:100px;background:#1a2548;display:grid;place-items:center;font-size:2.5rem'>🎮</div>`}
           <div style='padding:8px 10px'>
-            <div style='font-weight:700;font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>${escHtml(s.name)}</div>
+            <div style='font-weight:700;font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>${escHtml(s.name)}</div>${remixBadgeHtml(s.id,'margin-top:3px')}
             <div style='font-size:.65rem;color:var(--muted);margin-top:2px'>${s.dev||'Unknown'}</div>
             ${stats[s.id]?`<div style='font-size:.6rem;color:${titleColor};margin-top:4px'>${stats[s.id].plays} plays</div>`:''}
           </div>
@@ -10419,7 +10490,7 @@ async function renderSourceZipSection(gameId){
     let html='';
     if(info.remixOf){
       const p=getSubmissions().find(s=>s.id===info.remixOf);
-      html+=`<div style='font-size:.8rem;color:#d8b4fe'>🔁 Remixed from ${p?`<a onclick='openGameDetails(${JSON.stringify(p.id)})' style='color:#c084fc;font-weight:700;cursor:pointer;text-decoration:underline'>${escHtml(p.name)}</a> <span style='color:#a78bca'>by ${escHtml(p.dev||'Unknown')}</span>`:`<span style='color:#a78bca'>a game that is no longer in the arcade</span>`}</div>`;
+      html+=`<div style='font-size:.8rem;color:#d8b4fe'>${remixBadgeHtml(gameId,'margin-right:6px;font-size:.6rem')}🔁 Remixed from ${p?`<a onclick='openGameDetails(${JSON.stringify(p.id)})' style='color:#c084fc;font-weight:700;cursor:pointer;text-decoration:underline'>${escHtml(p.name)}</a> <span style='color:#a78bca'>by ${escHtml(p.dev||'Unknown')}</span>`:`<span style='color:#a78bca'>a game that is no longer in the arcade</span>`}</div>`;
     }
     if(info.hasApproved&&access){
       html+=`<div style='display:flex;align-items:center;gap:10px;flex-wrap:wrap'><span style='font-size:.8rem;color:#d8fbe4'>📦 Source zip · v${Number(info.version)} · ${szFmtBytes(info.totalBytes)}</span>
@@ -17312,7 +17383,7 @@ function closeNftDetail(){
   ['arcadeButtonHit',arcadeButtonHit],['renderPayoutLadder',renderPayoutLadder],['loadPayoutConfig',loadPayoutConfig],['hydratePayoutConfigAdmin',hydratePayoutConfigAdmin],['saveGamePayoutConfig',saveGamePayoutConfig],['saveGameTicketJackpotConfig',saveGameTicketJackpotConfig],['insertCoin',insertCoin],['buyGame',buyGame],['submitLatestScoreAndClose',submitLatestScoreAndClose],['forceCloseArcadeSession',forceCloseArcadeSession],['openCategoryPage',openCategoryPage],
 
   ['dismissJackpot',dismissJackpot],
-  ['approvalColor',approvalColor],['approvalButtons',approvalButtons],['castApprovalVote',castApprovalVote],['handleHostedThumbnailUpload',handleHostedThumbnailUpload],['handleSubmissionThumbUpload',handleSubmissionThumbUpload],['refreshBackSubmissionFeeDisplay',refreshBackSubmissionFeeDisplay],['handleSubmissionZipSelect',handleSubmissionZipSelect],['renderPendingSubmissionsByTier',renderPendingSubmissionsByTier],['downloadPendingZipUpload',downloadPendingZipUpload],['approveSubmission',approveSubmission],['submitBackGame',submitBackGame],['submitShowroomGame',submitShowroomGame],['fetchHoleSubmissions',fetchHoleSubmissions],['fetchNewestHoleSubmissions',fetchNewestHoleSubmissions],['fetchTopHoleSubmissions',fetchTopHoleSubmissions],['fetchMyHoleSubmissions',fetchMyHoleSubmissions],['submitHoleLink',submitHoleLink],['deleteHoleSubmission',deleteHoleSubmission],['setHoleLegendary',setHoleLegendary],['canModerateHoleSubmission',canModerateHoleSubmission],['normalizeHoleSubmission',normalizeHoleSubmission],['renderHole',renderHole],['renderHoleCard',renderHoleCard],['handleHoleSubmit',handleHoleSubmit],['closeBlackholeAdminPanel',closeBlackholeAdminPanel],['openBlackholeAdminPanel',openBlackholeAdminPanel],['handleBlackholeOpen',handleBlackholeOpen],['handleHoleVote',handleHoleVote],['handleHoleDelete',handleHoleDelete],['handleHoleLegendaryToggle',handleHoleLegendaryToggle],['openBackroomGame',openBackroomGame],['openGameDetails',openGameDetails],['openTipModal',openTipModal],['setTokenTipAmount',setTokenTipAmount],['confirmTokenTip',confirmTokenTip],['galleryNav',galleryNav],['galleryGoTo',galleryGoTo],['renderBackroom',renderBackroom],['renderShowroom',renderShowroom],['renderDevDash',renderDevDash],['renderRoyaltiesDash',renderRoyaltiesDash],['claimCreatorEarnings',claimCreatorEarnings],['claimCategoryUi',claimCategoryUi],['claimTipEarningsUi',claimTipEarningsUi],['loadDaoDashboard',loadDaoDashboard],['getGameApprovals',getGameApprovals],['getMyVote',getMyVote],['refreshGameVoteCache',refreshGameVoteCache],['doIILogin',doIILogin],['closeGameModal',closeGameModal],['closeArcadeSessionWindowOrModal',closeArcadeSessionWindowOrModal],['hideGameChrome',hideGameChrome],['showGameChrome',showGameChrome],['startGamepadForwarding',startGamepadForwarding],['stopGamepadForwarding',stopGamepadForwarding],['getKeyMap',getKeyMap],['saveKeyMap',saveKeyMap],['openInputConfig',openInputConfig],['showCfgTab',showCfgTab],['startKeyBind',startKeyBind],['startPadBind',startPadBind],['resetInputConfig',resetInputConfig],['toggleFaq',toggleFaq],['filterFaq',filterFaq],['openArcadeBot',openArcadeBot],['arcadeBotAsk',arcadeBotAsk],['adminAddMod',adminAddMod],['adminRemoveMod',adminRemoveMod],['loadModeratorsFromChain',loadModeratorsFromChain],
+  ['approvalColor',approvalColor],['approvalButtons',approvalButtons],['castApprovalVote',castApprovalVote],['handleHostedThumbnailUpload',handleHostedThumbnailUpload],['handleSubmissionThumbUpload',handleSubmissionThumbUpload],['refreshBackSubmissionFeeDisplay',refreshBackSubmissionFeeDisplay],['handleSubmissionZipSelect',handleSubmissionZipSelect],['renderPendingSubmissionsByTier',renderPendingSubmissionsByTier],['downloadPendingZipUpload',downloadPendingZipUpload],['approveSubmission',approveSubmission],['submitBackGame',submitBackGame],['submitShowroomGame',submitShowroomGame],['fetchHoleSubmissions',fetchHoleSubmissions],['fetchNewestHoleSubmissions',fetchNewestHoleSubmissions],['fetchTopHoleSubmissions',fetchTopHoleSubmissions],['fetchMyHoleSubmissions',fetchMyHoleSubmissions],['submitHoleLink',submitHoleLink],['deleteHoleSubmission',deleteHoleSubmission],['setHoleLegendary',setHoleLegendary],['canModerateHoleSubmission',canModerateHoleSubmission],['normalizeHoleSubmission',normalizeHoleSubmission],['renderHole',renderHole],['renderHoleCard',renderHoleCard],['handleHoleSubmit',handleHoleSubmit],['closeBlackholeAdminPanel',closeBlackholeAdminPanel],['openBlackholeAdminPanel',openBlackholeAdminPanel],['handleBlackholeOpen',handleBlackholeOpen],['handleHoleVote',handleHoleVote],['handleHoleDelete',handleHoleDelete],['handleHoleLegendaryToggle',handleHoleLegendaryToggle],['openBackroomGame',openBackroomGame],['openGameDetails',openGameDetails],['openGameCollectionCard',openGameCollectionCard],['openTipModal',openTipModal],['setTokenTipAmount',setTokenTipAmount],['confirmTokenTip',confirmTokenTip],['galleryNav',galleryNav],['galleryGoTo',galleryGoTo],['renderBackroom',renderBackroom],['renderShowroom',renderShowroom],['renderDevDash',renderDevDash],['renderRoyaltiesDash',renderRoyaltiesDash],['claimCreatorEarnings',claimCreatorEarnings],['claimCategoryUi',claimCategoryUi],['claimTipEarningsUi',claimTipEarningsUi],['loadDaoDashboard',loadDaoDashboard],['getGameApprovals',getGameApprovals],['getMyVote',getMyVote],['refreshGameVoteCache',refreshGameVoteCache],['doIILogin',doIILogin],['closeGameModal',closeGameModal],['closeArcadeSessionWindowOrModal',closeArcadeSessionWindowOrModal],['hideGameChrome',hideGameChrome],['showGameChrome',showGameChrome],['startGamepadForwarding',startGamepadForwarding],['stopGamepadForwarding',stopGamepadForwarding],['getKeyMap',getKeyMap],['saveKeyMap',saveKeyMap],['openInputConfig',openInputConfig],['showCfgTab',showCfgTab],['startKeyBind',startKeyBind],['startPadBind',startPadBind],['resetInputConfig',resetInputConfig],['toggleFaq',toggleFaq],['filterFaq',filterFaq],['openArcadeBot',openArcadeBot],['arcadeBotAsk',arcadeBotAsk],['adminAddMod',adminAddMod],['adminRemoveMod',adminRemoveMod],['loadModeratorsFromChain',loadModeratorsFromChain],
   ['showTab',showTab],['renderNftShop',renderNftShop],['renderCollection',renderCollection],['renderCollectionPage',()=>window.renderCollectionPage&&window.renderCollectionPage()],['showCollectionNftDetail',showCollectionNftDetail],['setProfilePfpFromCollectionNft',setProfilePfpFromCollectionNft],['openQuickListNftPopup',openQuickListNftPopup],['quickListOwnedNft',quickListOwnedNft],['withdrawNft',withdrawNft],
 
   ['showProfileModal',showProfileModal],['pickAvatarNft',pickAvatarNft],['saveProfile',saveProfile],['closeProfileModal',closeProfileModal],

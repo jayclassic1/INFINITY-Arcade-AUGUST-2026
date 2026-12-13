@@ -7136,6 +7136,18 @@ persistent actor ArcadeBackend {
     };
   };
 
+  /// The caller's own published games (live or suspended), for the Games cards in My Collection.
+  public shared query(msg) func getMyGameCards() : async [GameSubmission] {
+    let all = if (runtimeStateHydrated) {
+      Iter.toArray(gameSubmissions.vals());
+    } else {
+      Array.map<(Text, GameSubmission), GameSubmission>(gameSubmissionEntries, func((_, game)) { game });
+    };
+    Array.filter<GameSubmission>(all, func(g) {
+      Principal.equal(g.creator, msg.caller) and (g.status == "live" or g.status == "suspended")
+    });
+  };
+
   /// Get all live game submissions
   public query func getGameSubmissions() : async [GameSubmission] {
     let all = if (runtimeStateHydrated) {
