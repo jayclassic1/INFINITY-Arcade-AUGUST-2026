@@ -4708,6 +4708,7 @@ persistent actor ArcadeBackend {
   // A game was permanently deleted: its zips and price go, so buyers lose the download. Purchase
   // records, the sale log and remix links are kept (lineage and history stay intact).
   func sourceZipOnGameDeleted(gameId : Text) {
+    gameTransferOnGameDeleted(gameId);
     szDropPending(gameId);
     szDropApproved(gameId);
     srcZipPrices := Trie.remove(srcZipPrices, szKey(gameId), Text.equal).0;
@@ -7135,6 +7136,161 @@ persistent actor ArcadeBackend {
       };
     };
   };
+
+  // ===== GAME OWNERSHIP TRANSFER (The Back) =====
+  // A Back game's owner can offer it to another account for free; the recipient must accept.
+  // Ownership is the game's `creator` field, so everything that follows the creator (future
+  // plays, tips, source zip sales, remix shares, creator tools) follows the new owner from the
+  // moment of acceptance. ICP already earned stays claimable by whoever earned it.
+  type GameTransferOffer = { from : Principal; to : Principal; createdAt : Int };
+  stable var gameTransferOffers : Trie.Trie<Text, GameTransferOffer> = Trie.empty(); // gameId -> open offer
+  stable var gameOriginalCreators : Trie.Trie<Text, Principal> = Trie.empty();       // gameId -> maker (set at first transfer)
+  stable var gameLastTransferAt : Trie.Trie<Text, Int> = Trie.empty();               // gameId -> time of last transfer
+  let GAME_TRANSFER_COOLDOWN_NS : Int = 7 * 24 * 60 * 60 * 1_000_000_000;            // 7 days between transfers
+  let GAME_TRANSFER_OFFER_TTL_NS : Int = 14 * 24 * 60 * 60 * 1_000_000_000;          // an unanswered offer lapses after 14 days
+  // Each offer notifies the recipient, so offers for one game are spaced out: an owner cannot
+  // flood another player with offer popups by offering and withdrawing over and over.
+  stable var gameLastOfferAt : Trie.Trie<Text, Int> = Trie.empty();                  // gameId -> time of last offer sent
+  let GAME_TRANSFER_OFFER_GAP_NS : Int = 10 * 60 * 1_000_000_000;                    // 10 minutes between offers for one game
+
+  func gameTransferOnGameDeleted(gameId : Text) {
+    gameTransferOffers := Trie.remove(gameTransferOffers, szKey(gameId), Text.equal).0;
+    gameOriginalCreators := Trie.remove(gameOriginalCreators, szKey(gameId), Text.equal).0;
+    gameLastTransferAt := Trie.remove(gameLastTransferAt, szKey(gameId), Text.equal).0;
+    gameLastOfferAt := Trie.remove(gameLastOfferAt, szKey(gameId), Text.equal).0;
+  };
+
+  // Why (or null if allowed) this game cannot change hands right now.
+  func gameTransferBlockedReason(game : GameSubmission) : ?Text {
+    if (game.gameTier != "backroom") return ?"Only games in The Back can be transferred";
+    if (game.status != "live") return ?"Only a live game can be transferred";
+    switch (Trie.get(gameLastTransferAt, szKey(game.id), Text.equal)) {
+      case (?t) {
+        if (Time.now() < t + GAME_TRANSFER_COOLDOWN_NS) return ?"This game changed owner less than 7 days ago. It can be transferred again after the 7-day waiting period.";
+      };
+      case null {};
+    };
+    null
+  };
+
+  func gameTransferRecipientReason(to : Principal) : ?Text {
+    if (Principal.isAnonymous(to)) return ?"That account cannot receive a game";
+    if (isBannedNow(to)) return ?"That account cannot receive a game";
+    if (not isAdmin(to) and not hasPrizeBoothVpBadge(to)) return ?"The recipient needs a Voting Power Badge (Level 1) from the Prize Booth to receive a game";
+    null
+  };
+
+  /// Owner offers a Back game to another account. Replaces any earlier open offer for the game.
+  public shared(msg) func offerGameTransfer(gameId : Text, to : Principal) : async Result.Result<Text, Text> {
+    assert (not isBannedNow(msg.caller)); // banned: only withdrawals, claims and listing allowed
+    let caller = msg.caller;
+    if (Principal.isAnonymous(caller)) return #err("Must be authenticated");
+    hydrateRuntimeStateIfNeeded();
+    let game = switch (gameSubmissions.get(gameId)) { case null return #err("Game not found"); case (?g) g };
+    if (not Principal.equal(game.creator, caller)) return #err("Only the game's owner can transfer it");
+    if (Principal.equal(to, caller)) return #err("You already own this game");
+    switch (gameTransferBlockedReason(game)) { case (?e) return #err(e); case null {} };
+    switch (gameTransferRecipientReason(to)) { case (?e) return #err(e); case null {} };
+    switch (Trie.get(gameLastOfferAt, szKey(gameId), Text.equal)) {
+      case (?t) {
+        if (Time.now() < t + GAME_TRANSFER_OFFER_GAP_NS) return #err("An offer for this game was sent in the last 10 minutes. Please wait a little before sending another.");
+      };
+      case null {};
+    };
+    gameLastOfferAt := Trie.put(gameLastOfferAt, szKey(gameId), Text.equal, Time.now()).0;
+    gameTransferOffers := Trie.put(gameTransferOffers, szKey(gameId), Text.equal, { from = caller; to = to; createdAt = Time.now() }).0;
+    createNotification(to, "Game Offered To You", "You have been offered ownership of \"" # game.name # "\". Open My Collection to accept or decline.", gameId);
+    #ok("Offer sent. The game stays yours until the recipient accepts.")
+  };
+
+  /// Owner withdraws an open offer.
+  public shared(msg) func cancelGameTransfer(gameId : Text) : async Result.Result<Text, Text> {
+    let caller = msg.caller;
+    hydrateRuntimeStateIfNeeded();
+    let offer = switch (Trie.get(gameTransferOffers, szKey(gameId), Text.equal)) { case null return #err("No open offer for this game"); case (?o) o };
+    let isOwner = switch (gameSubmissions.get(gameId)) { case (?g) Principal.equal(g.creator, caller); case null false };
+    if (not Principal.equal(offer.from, caller) and not isOwner and not isAdmin(caller)) return #err("Not authorized");
+    gameTransferOffers := Trie.remove(gameTransferOffers, szKey(gameId), Text.equal).0;
+    #ok("Offer withdrawn")
+  };
+
+  /// Recipient turns an offer down.
+  public shared(msg) func declineGameTransfer(gameId : Text) : async Result.Result<Text, Text> {
+    let caller = msg.caller;
+    hydrateRuntimeStateIfNeeded();
+    let offer = switch (Trie.get(gameTransferOffers, szKey(gameId), Text.equal)) { case null return #err("No open offer for this game"); case (?o) o };
+    if (not Principal.equal(offer.to, caller)) return #err("This offer is not addressed to you");
+    gameTransferOffers := Trie.remove(gameTransferOffers, szKey(gameId), Text.equal).0;
+    switch (gameSubmissions.get(gameId)) {
+      case (?g) { createNotification(offer.from, "Game Offer Declined", "Your offer of \"" # g.name # "\" was declined. The game is still yours.", gameId) };
+      case null {};
+    };
+    #ok("Offer declined")
+  };
+
+  /// Recipient accepts: ownership moves now. Every rule is checked again at this moment.
+  public shared(msg) func acceptGameTransfer(gameId : Text) : async Result.Result<Text, Text> {
+    assert (not isBannedNow(msg.caller)); // banned: only withdrawals, claims and listing allowed
+    let caller = msg.caller;
+    if (Principal.isAnonymous(caller)) return #err("Must be authenticated");
+    hydrateRuntimeStateIfNeeded();
+    let offer = switch (Trie.get(gameTransferOffers, szKey(gameId), Text.equal)) { case null return #err("No open offer for this game"); case (?o) o };
+    if (not Principal.equal(offer.to, caller)) return #err("This offer is not addressed to you");
+    let game = switch (gameSubmissions.get(gameId)) {
+      case null { gameTransferOffers := Trie.remove(gameTransferOffers, szKey(gameId), Text.equal).0; return #err("Game not found") };
+      case (?g) g;
+    };
+    if (not Principal.equal(game.creator, offer.from)) {
+      gameTransferOffers := Trie.remove(gameTransferOffers, szKey(gameId), Text.equal).0;
+      return #err("This offer is no longer valid: the game has a different owner now");
+    };
+    if (Time.now() > offer.createdAt + GAME_TRANSFER_OFFER_TTL_NS) {
+      gameTransferOffers := Trie.remove(gameTransferOffers, szKey(gameId), Text.equal).0;
+      return #err("This offer has expired. Ask the owner to send it again.");
+    };
+    if (isBannedNow(offer.from)) return #err("This offer cannot be accepted right now");
+    switch (gameTransferBlockedReason(game)) { case (?e) return #err(e); case null {} };
+    switch (gameTransferRecipientReason(caller)) { case (?e) return #err(e); case null {} };
+
+    // A source zip still waiting for review was uploaded, and its rights confirmed, by the old
+    // owner: withdraw it so the new owner submits their own. An approved zip stays on sale.
+    szDropPending(gameId);
+    if (Trie.get(gameOriginalCreators, szKey(gameId), Text.equal) == null) {
+      gameOriginalCreators := Trie.put(gameOriginalCreators, szKey(gameId), Text.equal, game.creator).0;
+    };
+    let updated : GameSubmission = {
+      id = game.id; name = game.name; developer = game.developer;
+      url = game.url; thumbnailUrl = game.thumbnailUrl; description = game.description;
+      compatibility = game.compatibility; creator = caller;
+      gameTier = game.gameTier; status = game.status;
+      feePaid = game.feePaid; showroomFeePaid = game.showroomFeePaid;
+      txId = game.txId; createdAt = game.createdAt;
+    };
+    gameSubmissions.put(gameId, updated);
+    gameLastTransferAt := Trie.put(gameLastTransferAt, szKey(gameId), Text.equal, Time.now()).0;
+    gameTransferOffers := Trie.remove(gameTransferOffers, szKey(gameId), Text.equal).0;
+    createNotification(offer.from, "Game Transferred", "\"" # game.name # "\" now belongs to the account you offered it to. Anything it earned before the transfer is still yours to claim.", gameId);
+    #ok("You now own \"" # game.name # "\".")
+  };
+
+  /// The caller's open offers: games offered to them, and games they have offered out.
+  public shared query(msg) func getMyGameTransferOffers() : async { incoming : [(Text, Principal, Int)]; outgoing : [(Text, Principal, Int)] } {
+    let inc = Buffer.Buffer<(Text, Principal, Int)>(0);
+    let out = Buffer.Buffer<(Text, Principal, Int)>(0);
+    for ((gid, o) in Trie.iter(gameTransferOffers)) {
+      if (Time.now() <= o.createdAt + GAME_TRANSFER_OFFER_TTL_NS) {
+        if (Principal.equal(o.to, msg.caller)) inc.add((gid, o.from, o.createdAt));
+        if (Principal.equal(o.from, msg.caller)) out.add((gid, o.to, o.createdAt));
+      };
+    };
+    { incoming = Buffer.toArray(inc); outgoing = Buffer.toArray(out) }
+  };
+
+  /// Games that have changed hands: (gameId, original maker). Public credit stays with the maker.
+  public query func getGameOriginalCreators() : async [(Text, Principal)] { Iter.toArray(Trie.iter(gameOriginalCreators)) };
+
+  /// When each transferred game last changed owner: (gameId, time). Drives the 7-day wait shown to owners.
+  public query func getGameLastTransfers() : async [(Text, Int)] { Iter.toArray(Trie.iter(gameLastTransferAt)) };
 
   /// The caller's own published games (live or suspended), for the Games cards in My Collection.
   public shared query(msg) func getMyGameCards() : async [GameSubmission] {

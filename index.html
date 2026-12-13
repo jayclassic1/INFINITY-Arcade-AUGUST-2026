@@ -3172,7 +3172,7 @@ function renderProfileView(){
     if(!alive()) return;
     const subs=getSubmissions()||[];
     const nameOf=id=>{const g=subs.find(x=>x.id===id); return g?escHtml(g.name):'Removed game';};
-    const mine=subs.filter(x=>x.principal===target&&(!x.status||x.status==='live'));
+    const mine=subs.filter(x=>gameMakerOf(x)===target&&(!x.status||x.status==='live'));
     qs('profileViewGames').textContent=mine.length;
     let rec='';
     for(const [gid,score] of rk.records) rec+=profileRow(`👑 #1 · ${nameOf(gid)}`,Number(score).toLocaleString());
@@ -6775,6 +6775,13 @@ function backendIdl({IDL}){
     adminDeleteGamePermanently:IDL.Func([IDL.Text],[Result],[]),
     getGameSubmissions:IDL.Func([],[IDL.Vec(GameSubmission)],['query']),
     getMyGameCards:IDL.Func([],[IDL.Vec(GameSubmission)],['query']),
+    offerGameTransfer:IDL.Func([IDL.Text,IDL.Principal],[Result],[]),
+    cancelGameTransfer:IDL.Func([IDL.Text],[Result],[]),
+    declineGameTransfer:IDL.Func([IDL.Text],[Result],[]),
+    acceptGameTransfer:IDL.Func([IDL.Text],[Result],[]),
+    getMyGameTransferOffers:IDL.Func([],[IDL.Record({incoming:IDL.Vec(IDL.Tuple(IDL.Text,IDL.Principal,IDL.Int)),outgoing:IDL.Vec(IDL.Tuple(IDL.Text,IDL.Principal,IDL.Int))})],['query']),
+    getGameOriginalCreators:IDL.Func([],[IDL.Vec(IDL.Tuple(IDL.Text,IDL.Principal))],['query']),
+    getGameLastTransfers:IDL.Func([],[IDL.Vec(IDL.Tuple(IDL.Text,IDL.Int))],['query']),
     adminGetAllGames:IDL.Func([],[IDL.Vec(GameSubmission)],[]),
     adminRetireBreaker:IDL.Func([IDL.Text,IDL.Principal],[IDL.Variant({ok:IDL.Text,err:IDL.Text})],[]),
     adminRetireBreakerCurrent:IDL.Func([IDL.Text],[IDL.Variant({ok:IDL.Text,err:IDL.Text})],[]),
@@ -8445,6 +8452,134 @@ async function withdrawNft(tokenId,canisterId){
   }
 }
 
+// ===== GAME OWNERSHIP TRANSFER (The Back) =====
+// Free hand-over of a Back game to another account. The recipient must accept. The maker keeps
+// the public credit; the owner gets everything the game earns from the moment of acceptance.
+let _gameMakers=new Map(); // gameId -> original maker principal text (only for games that changed hands)
+function gameMakerOf(g){ return (g&&_gameMakers.get(g.id))||(g&&g.principal)||''; }
+function gtShort(p){ p=String(p||''); return p.length>20?p.slice(0,11)+'…'+p.slice(-5):p; }
+function gtFreshenGames(){ _gameSubsCacheTime=0; }
+async function openGameTransfer(gameId){
+  const s=getSubmissions().find(g=>g.id===gameId); if(!s) return;
+  document.getElementById('gameTransferModal')?.remove();
+  const m=document.createElement('div'); m.id='gameTransferModal';
+  m.style.cssText='position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.8);display:grid;place-items:center';
+  m.onclick=e=>{ if(e.target===m) m.remove(); };
+  m.innerHTML=`<div style="background:#0a1428;border:1px solid #7c3aed;border-radius:14px;padding:18px;width:min(520px,92vw);max-height:88vh;overflow:auto;box-shadow:0 0 30px rgba(124,58,237,.35)">
+    <div style="font-weight:800;color:#c084fc;letter-spacing:2px">TRANSFER GAME</div>
+    <div style="font-size:.9rem;color:#e0e6f0;margin-top:2px;font-weight:700">${escHtml(s.name)}</div>
+    <div id="gameTransferBody" style="margin-top:12px;font-size:.78rem;color:#a0b0c0">Loading…</div>
+    <div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="btn" onclick="document.getElementById('gameTransferModal').remove()" style="font-size:.75rem;padding:5px 14px">Close</button></div>
+  </div>`;
+  document.body.appendChild(m);
+  renderGameTransferBody(gameId).catch(e=>{ const b=document.getElementById('gameTransferBody'); if(b) b.innerHTML='<span style="color:#ef4444">'+escHtml(safeUserErrorMessage(e,'game transfer'))+'</span>'; });
+}
+async function renderGameTransferBody(gameId){
+  const body=document.getElementById('gameTransferBody'); if(!body) return;
+  const be=await getBackendActor(true);
+  const [offers,lasts]=await Promise.all([be.getMyGameTransferOffers(), be.getGameLastTransfers().catch(()=>[])]);
+  if(!document.getElementById('gameTransferBody')) return;
+  const out=(offers.outgoing||[]).find(o=>o[0]===gameId);
+  const last=lasts.find(l=>l[0]===gameId);
+  const waitUntil=last?Number(last[1])/1e6+7*86400000:0;
+  const gid=JSON.stringify(gameId);
+  const rules=`<ul style="margin:8px 0 0;padding-left:18px;line-height:1.55;font-size:.74rem;color:#a0b0c0">
+    <li>Free. Nothing is charged to you or to the recipient.</li>
+    <li>The recipient has to accept. Until then the game stays yours and you can withdraw the offer.</li>
+    <li>The recipient needs a Voting Power Badge (Level 1).</li>
+    <li>From acceptance on, the new owner receives the game's tips, source zip sales and remix shares, and controls its creator tools.</li>
+    <li>ICP the game already earned stays yours to claim.</li>
+    <li>You stay credited as the game's maker.</li>
+    <li>After a transfer the game cannot change hands again for 7 days.</li>
+    <li style="color:#fbbf24">Once accepted you cannot take the game back. Only the new owner can return it.</li>
+  </ul>`;
+  if(out){
+    body.innerHTML=`<div style="padding:10px 12px;border:1px solid rgba(255,215,0,.4);border-radius:10px;background:rgba(255,215,0,.06);color:#ffd700;font-size:.78rem">Offered to <b style="word-break:break-all">${escHtml(out[1].toText())}</b><br><span style="color:#a0b0c0;font-size:.7rem">Sent ${escHtml(new Date(Number(out[2])/1e6).toLocaleDateString())}. Waiting for them to accept. An unanswered offer lapses after 14 days.</span></div>
+      <button class="btn" onclick='gameTransferCancel(${gid})' style="margin-top:10px;font-size:.75rem;padding:6px 14px;border-color:#ef4444;color:#ef4444">Withdraw offer</button>
+      <div id="gameTransferStatus" style="font-size:.74rem;margin-top:8px"></div>${rules}`;
+    return;
+  }
+  if(waitUntil>Date.now()){
+    body.innerHTML=`<div style="padding:10px 12px;border:1px solid rgba(251,191,36,.4);border-radius:10px;background:rgba(251,191,36,.06);color:#fbbf24;font-size:.78rem">This game changed owner recently. It can be transferred again on <b>${escHtml(new Date(waitUntil).toLocaleString())}</b>.</div>${rules}`;
+    return;
+  }
+  body.innerHTML=`<div style="font-size:.62rem;color:#5a7baa;letter-spacing:1px;margin-bottom:4px">RECIPIENT'S PRINCIPAL ID</div>
+    <input id="gameTransferTo" placeholder="xxxxx-xxxxx-xxxxx-…" autocomplete="off" spellcheck="false" style="width:100%;padding:9px 10px;background:rgba(0,0,0,.35);border:1px solid rgba(124,58,237,.5);border-radius:8px;color:#fff;font-size:.78rem;box-sizing:border-box;font-family:monospace"/>
+    <div style="font-size:.66rem;color:#5a7a9a;margin-top:4px">This is the ID shown in their Wallet for Tokens and NFTs, not their ICP deposit address.</div>
+    <button class="btn" onclick='gameTransferSend(${gid})' style="margin-top:10px;font-size:.78rem;padding:7px 16px;border-color:#c084fc;color:#c084fc">Send offer</button>
+    <div id="gameTransferStatus" style="font-size:.74rem;margin-top:8px"></div>${rules}`;
+}
+async function gameTransferSend(gameId){
+  const st=document.getElementById('gameTransferStatus'); const inp=document.getElementById('gameTransferTo'); if(!st||!inp) return;
+  const s=getSubmissions().find(g=>g.id===gameId); if(!s) return;
+  const raw=(inp.value||'').trim();
+  let to=null; try{ to=Principal.fromText(raw); }catch(_){ }
+  if(!raw||!to||to.toText()!==raw){ st.innerHTML='<span style="color:#ef4444">That is not a valid Principal ID. Check it and try again.</span>'; return; }
+  if(raw===S.principalText){ st.innerHTML='<span style="color:#ef4444">That is your own ID.</span>'; return; }
+  let who=gtShort(raw);
+  try{ const pub=await getBackendActor(); const opt=await pub.getPlayerProfile(to); if(opt&&opt.length&&opt[0].name) who=opt[0].name+' ('+gtShort(raw)+')'; }catch(_){ }
+  if(!await arcadeConfirm('Offer this game?',`Offer <b>${escHtml(s.name)}</b> to <b>${escHtml(who)}</b>?<br><span style="font-size:.8rem;color:#cbd5e1">It stays yours until they accept. Once they accept, you cannot take it back.</span>`)) return;
+  st.innerHTML='<span style="color:var(--cyan)">Sending offer…</span>';
+  try{
+    const be=await getBackendActor(true);
+    const r=await be.offerGameTransfer(gameId,to);
+    if('err' in r){ st.innerHTML='<span style="color:#ef4444">'+escHtml(r.err)+'</span>'; return; }
+    await renderGameTransferBody(gameId);
+  }catch(e){ st.innerHTML='<span style="color:#ef4444">'+escHtml(safeUserErrorMessage(e,'game transfer'))+'</span>'; }
+}
+async function gameTransferCancel(gameId){
+  const st=document.getElementById('gameTransferStatus');
+  if(st) st.innerHTML='<span style="color:var(--cyan)">Withdrawing…</span>';
+  try{
+    const be=await getBackendActor(true);
+    const r=await be.cancelGameTransfer(gameId);
+    if('err' in r){ if(st) st.innerHTML='<span style="color:#ef4444">'+escHtml(r.err)+'</span>'; return; }
+    await renderGameTransferBody(gameId);
+  }catch(e){ if(st) st.innerHTML='<span style="color:#ef4444">'+escHtml(safeUserErrorMessage(e,'game transfer'))+'</span>'; }
+}
+// A game offered to you, shown at the start of the Games row in My Collection.
+function gameOfferCardHtml(offer){
+  const gameId=offer[0], from=offer[1].toText();
+  const g=getSubmissions().find(x=>x.id===gameId);
+  const name=g?g.name:'A game';
+  const thumbUrl=g&&g.thumb?safeUrl(g.thumb):'';
+  const img=thumbUrl?`<img src='${thumbUrl}' style='width:100%;height:100%;object-fit:cover;display:block'/>`:`<span style='font-size:2rem'>🎮</span>`;
+  const gid=JSON.stringify(gameId);
+  return `<div class='card' data-game-offer='${escHtml(gameId)}' style='position:relative;flex-shrink:0;padding:0;overflow:hidden;width:150px;max-width:150px;border:2px dashed #ffd700;box-shadow:0 0 10px rgba(255,215,0,.45)'>
+    <div style='height:100px;background:#0a0a1a;overflow:hidden;display:grid;place-items:center'>${img}</div>
+    <div style='position:absolute;top:4px;left:4px;padding:1px 7px;border-radius:999px;background:#ffd700;color:#000;font-size:.5rem;font-weight:900;letter-spacing:1px'>OFFERED TO YOU</div>
+    <div style='padding:4px 6px;text-align:center'>
+      <b style='font-size:.65rem;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>${escHtml(name)}</b>
+      <div style='font-size:.5rem;color:var(--muted)' title='${escHtml(from)}'>from ${escHtml(gtShort(from))}</div>
+      <div style='display:flex;gap:4px;margin-top:4px'>
+        <button class='btn' style='flex:1;font-size:.55rem;padding:3px 4px;border-color:#22c55e;color:#22c55e' onclick='event.stopPropagation();gameTransferAccept(${gid})'>Accept</button>
+        <button class='btn' style='flex:1;font-size:.55rem;padding:3px 4px;border-color:#ef4444;color:#ef4444' onclick='event.stopPropagation();gameTransferDecline(${gid})'>Decline</button>
+      </div>
+    </div>
+  </div>`;
+}
+async function gameTransferAccept(gameId){
+  const g=getSubmissions().find(x=>x.id===gameId); const name=g?g.name:'this game';
+  if(!await arcadeConfirm('Accept this game?',`Become the owner of <b>${escHtml(name)}</b>?<br><span style="font-size:.8rem;color:#cbd5e1">You will receive what it earns from now on and control its creator tools. Its maker keeps the public credit. It cannot be transferred again for 7 days.</span>`)) return;
+  try{
+    const be=await getBackendActor(true);
+    const r=await be.acceptGameTransfer(gameId);
+    if('err' in r){ arcadeAlert('Could not accept',escHtml(r.err)); return; }
+    gtFreshenGames(); try{ await refreshGameCache(); }catch(_){ }
+    arcadeAlert('Game received',escHtml(r.ok));
+    renderGamesCollection().catch(()=>{});
+  }catch(e){ arcadeAlert('Could not accept',escHtml(safeUserErrorMessage(e,'game transfer'))); }
+}
+async function gameTransferDecline(gameId){
+  if(!await arcadeConfirm('Decline this game?','The offer will be removed and the game stays with its current owner.')) return;
+  try{
+    const be=await getBackendActor(true);
+    const r=await be.declineGameTransfer(gameId);
+    if('err' in r){ arcadeAlert('Could not decline',escHtml(r.err)); return; }
+    renderGamesCollection().catch(()=>{});
+  }catch(e){ arcadeAlert('Could not decline',escHtml(safeUserErrorMessage(e,'game transfer'))); }
+}
+
 // ===== GAME CARDS (My Collection > Games) + REMIX BADGES =====
 // A remix's level is how many games sit above it in its remix chain (1 = remix of an original).
 let _remixLinks=new Map();
@@ -8501,8 +8636,11 @@ async function renderGamesCollection(){
   if(S.principalText!==me) return;
   mine.sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
   window._myGameCards=mine;
-  if(!mine.length){ sec.style.display='none'; row.innerHTML=''; return; }
-  row.innerHTML=mine.map(gameCollectionCardHtml).join('');
+  let incoming=[];
+  try{ const beOffers=await getBackendActor(true); incoming=(await beOffers.getMyGameTransferOffers()).incoming||[]; }catch(e){ console.warn('Game offers fetch failed:',e); }
+  if(S.principalText!==me) return;
+  if(!mine.length&&!incoming.length){ sec.style.display='none'; row.innerHTML=''; return; }
+  row.innerHTML=incoming.map(gameOfferCardHtml).join('')+mine.map(gameCollectionCardHtml).join('');
   sec.style.display='';
 }
 
@@ -8518,7 +8656,7 @@ async function getSubmissionsAsync(){
     // real paysTickets/tokenCost actually reaches the player-facing cache, not just admin's own
     // views of it. Previously these were silently absent everywhere, so every game always fell
     // back to hardcoded defaults (ticket-game, 1 token/play) regardless of what was actually set.
-    const [games,monEntries,pricingEntries,favEntries,lmpIds,hopIds,remixLinkEntries]=await Promise.all([
+    const [games,monEntries,pricingEntries,favEntries,lmpIds,hopIds,remixLinkEntries,makerEntries]=await Promise.all([
       be.getGameSubmissions(),
       be.getAllGameMonetization().catch(()=>[]),
       be.getAllGamePricing().catch(()=>[]),
@@ -8526,7 +8664,9 @@ async function getSubmissionsAsync(){
       be.getLocalMultiplayerGameIds().catch(()=>[]),
       be.getShowroomHopefulGameIds().catch(()=>[]),
       be.getRemixLinks().catch(()=>null),
+      be.getGameOriginalCreators().catch(()=>null),
     ]);
+    if(makerEntries) _gameMakers=new Map(makerEntries.map(([gid,p])=>[gid,p.toText()]));
     if(remixLinkEntries) _remixLinks=new Map(remixLinkEntries.map(([child,parent])=>[child,parent]));
     const monMap=new Map(monEntries.map(([id,v])=>[id,v]));
     const pricingMap=new Map(pricingEntries.map(([id,v])=>[id,v]));
@@ -10811,6 +10951,7 @@ async function renderDevDashAsync(){
     ${isShow(s)&&s.status==='live'&&(!spotFull||(boostOf.get(s.id)||0)>Date.now())?`<button onclick='devBoostGame(${JSON.stringify(s.id)})' style="font-size:.6rem;padding:3px 10px;background:rgba(255,215,0,.1);border:1px solid rgba(255,215,0,.45);border-radius:5px;color:#ffd700;cursor:pointer">⚡ Boost</button>`:''}
     ${isShow(s)&&s.paysTickets&&s.status==='live'?`<button onclick='devFundTickets(${JSON.stringify(s.id)})' style="font-size:.6rem;padding:3px 10px;background:rgba(57,255,20,.08);border:1px solid rgba(57,255,20,.4);border-radius:5px;color:#39ff14;cursor:pointer">🎟️ Fund Tickets</button>`:''}
     ${tierOf(s)==='backroom'&&!s.paysTickets&&(s.status==='live'||s.status==='backroom-zip-pending')?`<button onclick='openSourceZipManager(${JSON.stringify(s.id)})' style="font-size:.6rem;padding:3px 10px;background:rgba(168,85,247,.1);border:1px solid rgba(168,85,247,.45);border-radius:5px;color:#c084fc;cursor:pointer;white-space:nowrap">📦 Source zip</button>`:''}
+    ${tierOf(s)==='backroom'&&s.status==='live'?`<button onclick='openGameTransfer(${JSON.stringify(s.id)})' style="font-size:.6rem;padding:3px 10px;background:rgba(124,58,237,.12);border:1px solid rgba(124,58,237,.6);border-radius:5px;color:#c084fc;cursor:pointer;white-space:nowrap">🔁 Transfer</button>`:''}
     <button onclick='openDevGameDetails(${JSON.stringify(s.id)})' style="font-size:.6rem;padding:3px 10px;background:rgba(0,170,255,.1);border:1px solid rgba(0,170,255,.4);border-radius:5px;color:#00aaff;cursor:pointer">Details</button>
     </div>
   </div>`;
@@ -17383,7 +17524,7 @@ function closeNftDetail(){
   ['arcadeButtonHit',arcadeButtonHit],['renderPayoutLadder',renderPayoutLadder],['loadPayoutConfig',loadPayoutConfig],['hydratePayoutConfigAdmin',hydratePayoutConfigAdmin],['saveGamePayoutConfig',saveGamePayoutConfig],['saveGameTicketJackpotConfig',saveGameTicketJackpotConfig],['insertCoin',insertCoin],['buyGame',buyGame],['submitLatestScoreAndClose',submitLatestScoreAndClose],['forceCloseArcadeSession',forceCloseArcadeSession],['openCategoryPage',openCategoryPage],
 
   ['dismissJackpot',dismissJackpot],
-  ['approvalColor',approvalColor],['approvalButtons',approvalButtons],['castApprovalVote',castApprovalVote],['handleHostedThumbnailUpload',handleHostedThumbnailUpload],['handleSubmissionThumbUpload',handleSubmissionThumbUpload],['refreshBackSubmissionFeeDisplay',refreshBackSubmissionFeeDisplay],['handleSubmissionZipSelect',handleSubmissionZipSelect],['renderPendingSubmissionsByTier',renderPendingSubmissionsByTier],['downloadPendingZipUpload',downloadPendingZipUpload],['approveSubmission',approveSubmission],['submitBackGame',submitBackGame],['submitShowroomGame',submitShowroomGame],['fetchHoleSubmissions',fetchHoleSubmissions],['fetchNewestHoleSubmissions',fetchNewestHoleSubmissions],['fetchTopHoleSubmissions',fetchTopHoleSubmissions],['fetchMyHoleSubmissions',fetchMyHoleSubmissions],['submitHoleLink',submitHoleLink],['deleteHoleSubmission',deleteHoleSubmission],['setHoleLegendary',setHoleLegendary],['canModerateHoleSubmission',canModerateHoleSubmission],['normalizeHoleSubmission',normalizeHoleSubmission],['renderHole',renderHole],['renderHoleCard',renderHoleCard],['handleHoleSubmit',handleHoleSubmit],['closeBlackholeAdminPanel',closeBlackholeAdminPanel],['openBlackholeAdminPanel',openBlackholeAdminPanel],['handleBlackholeOpen',handleBlackholeOpen],['handleHoleVote',handleHoleVote],['handleHoleDelete',handleHoleDelete],['handleHoleLegendaryToggle',handleHoleLegendaryToggle],['openBackroomGame',openBackroomGame],['openGameDetails',openGameDetails],['openGameCollectionCard',openGameCollectionCard],['openTipModal',openTipModal],['setTokenTipAmount',setTokenTipAmount],['confirmTokenTip',confirmTokenTip],['galleryNav',galleryNav],['galleryGoTo',galleryGoTo],['renderBackroom',renderBackroom],['renderShowroom',renderShowroom],['renderDevDash',renderDevDash],['renderRoyaltiesDash',renderRoyaltiesDash],['claimCreatorEarnings',claimCreatorEarnings],['claimCategoryUi',claimCategoryUi],['claimTipEarningsUi',claimTipEarningsUi],['loadDaoDashboard',loadDaoDashboard],['getGameApprovals',getGameApprovals],['getMyVote',getMyVote],['refreshGameVoteCache',refreshGameVoteCache],['doIILogin',doIILogin],['closeGameModal',closeGameModal],['closeArcadeSessionWindowOrModal',closeArcadeSessionWindowOrModal],['hideGameChrome',hideGameChrome],['showGameChrome',showGameChrome],['startGamepadForwarding',startGamepadForwarding],['stopGamepadForwarding',stopGamepadForwarding],['getKeyMap',getKeyMap],['saveKeyMap',saveKeyMap],['openInputConfig',openInputConfig],['showCfgTab',showCfgTab],['startKeyBind',startKeyBind],['startPadBind',startPadBind],['resetInputConfig',resetInputConfig],['toggleFaq',toggleFaq],['filterFaq',filterFaq],['openArcadeBot',openArcadeBot],['arcadeBotAsk',arcadeBotAsk],['adminAddMod',adminAddMod],['adminRemoveMod',adminRemoveMod],['loadModeratorsFromChain',loadModeratorsFromChain],
+  ['approvalColor',approvalColor],['approvalButtons',approvalButtons],['castApprovalVote',castApprovalVote],['handleHostedThumbnailUpload',handleHostedThumbnailUpload],['handleSubmissionThumbUpload',handleSubmissionThumbUpload],['refreshBackSubmissionFeeDisplay',refreshBackSubmissionFeeDisplay],['handleSubmissionZipSelect',handleSubmissionZipSelect],['renderPendingSubmissionsByTier',renderPendingSubmissionsByTier],['downloadPendingZipUpload',downloadPendingZipUpload],['approveSubmission',approveSubmission],['submitBackGame',submitBackGame],['submitShowroomGame',submitShowroomGame],['fetchHoleSubmissions',fetchHoleSubmissions],['fetchNewestHoleSubmissions',fetchNewestHoleSubmissions],['fetchTopHoleSubmissions',fetchTopHoleSubmissions],['fetchMyHoleSubmissions',fetchMyHoleSubmissions],['submitHoleLink',submitHoleLink],['deleteHoleSubmission',deleteHoleSubmission],['setHoleLegendary',setHoleLegendary],['canModerateHoleSubmission',canModerateHoleSubmission],['normalizeHoleSubmission',normalizeHoleSubmission],['renderHole',renderHole],['renderHoleCard',renderHoleCard],['handleHoleSubmit',handleHoleSubmit],['closeBlackholeAdminPanel',closeBlackholeAdminPanel],['openBlackholeAdminPanel',openBlackholeAdminPanel],['handleBlackholeOpen',handleBlackholeOpen],['handleHoleVote',handleHoleVote],['handleHoleDelete',handleHoleDelete],['handleHoleLegendaryToggle',handleHoleLegendaryToggle],['openBackroomGame',openBackroomGame],['openGameDetails',openGameDetails],['openGameCollectionCard',openGameCollectionCard],['openGameTransfer',openGameTransfer],['gameTransferSend',gameTransferSend],['gameTransferCancel',gameTransferCancel],['gameTransferAccept',gameTransferAccept],['gameTransferDecline',gameTransferDecline],['openTipModal',openTipModal],['setTokenTipAmount',setTokenTipAmount],['confirmTokenTip',confirmTokenTip],['galleryNav',galleryNav],['galleryGoTo',galleryGoTo],['renderBackroom',renderBackroom],['renderShowroom',renderShowroom],['renderDevDash',renderDevDash],['renderRoyaltiesDash',renderRoyaltiesDash],['claimCreatorEarnings',claimCreatorEarnings],['claimCategoryUi',claimCategoryUi],['claimTipEarningsUi',claimTipEarningsUi],['loadDaoDashboard',loadDaoDashboard],['getGameApprovals',getGameApprovals],['getMyVote',getMyVote],['refreshGameVoteCache',refreshGameVoteCache],['doIILogin',doIILogin],['closeGameModal',closeGameModal],['closeArcadeSessionWindowOrModal',closeArcadeSessionWindowOrModal],['hideGameChrome',hideGameChrome],['showGameChrome',showGameChrome],['startGamepadForwarding',startGamepadForwarding],['stopGamepadForwarding',stopGamepadForwarding],['getKeyMap',getKeyMap],['saveKeyMap',saveKeyMap],['openInputConfig',openInputConfig],['showCfgTab',showCfgTab],['startKeyBind',startKeyBind],['startPadBind',startPadBind],['resetInputConfig',resetInputConfig],['toggleFaq',toggleFaq],['filterFaq',filterFaq],['openArcadeBot',openArcadeBot],['arcadeBotAsk',arcadeBotAsk],['adminAddMod',adminAddMod],['adminRemoveMod',adminRemoveMod],['loadModeratorsFromChain',loadModeratorsFromChain],
   ['showTab',showTab],['renderNftShop',renderNftShop],['renderCollection',renderCollection],['renderCollectionPage',()=>window.renderCollectionPage&&window.renderCollectionPage()],['showCollectionNftDetail',showCollectionNftDetail],['setProfilePfpFromCollectionNft',setProfilePfpFromCollectionNft],['openQuickListNftPopup',openQuickListNftPopup],['quickListOwnedNft',quickListOwnedNft],['withdrawNft',withdrawNft],
 
   ['showProfileModal',showProfileModal],['pickAvatarNft',pickAvatarNft],['saveProfile',saveProfile],['closeProfileModal',closeProfileModal],
