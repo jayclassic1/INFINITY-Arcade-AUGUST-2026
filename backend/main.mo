@@ -2637,6 +2637,28 @@ persistent actor ArcadeBackend {
     }
   };
 
+  // === Jackpot wait: a player can win one jackpot per game every 3 days. ===
+  // This closes the one path where a forged score could earn more than its run cost. A jackpot
+  // held for admin review uses the turn as well, so held jackpots cannot be queued up.
+  stable var jackpotLastWin : Trie.Trie<Text, Int> = Trie.empty(); // "principal|gameId" -> time of that player's last jackpot on that game
+  transient let JACKPOT_WAIT_NS : Int = 3 * 24 * 60 * 60 * 1_000_000_000;
+  func jackpotWaitKey(p : Principal, gameId : Text) : Trie.Key<Text> {
+    let t = Principal.toText(p) # "|" # gameId;
+    { key = t; hash = Text.hash(t) }
+  };
+  // When this player may next win a jackpot on this game (0 = no earlier jackpot on record).
+  func jackpotNextAllowedAt(p : Principal, gameId : Text) : Int {
+    switch (Trie.get(jackpotLastWin, jackpotWaitKey(p, gameId), Text.equal)) {
+      case (?t) t + JACKPOT_WAIT_NS;
+      case null 0;
+    }
+  };
+  /// The time (nanoseconds) from which the caller can win a jackpot on this game again; 0 if they can now.
+  public shared query(msg) func getMyJackpotWait(gameId : Text) : async Int {
+    let next = jackpotNextAllowedAt(msg.caller, gameId);
+    if (Time.now() >= next) 0 else next
+  };
+
   // Jackpots are for DAO members (any Voting Power). Badges are checked first (indexed, cheap);
   // the NFT-ability scan only runs for a non-badge holder, and only when a jackpot was actually hit.
   func isJackpotEligible(p : Principal) : Bool {
@@ -2787,6 +2809,13 @@ persistent actor ArcadeBackend {
     var jackpotTickets : Nat = jackpotCalculation.tickets;
     var jackpotLabelsOut : [Text] = jackpotCalculation.tierLabels;
     if (jackpotTickets > 0 and not isJackpotEligible(caller)) { jackpotTickets := 0; jackpotLabelsOut := ["dao_members_only"] };
+    if (jackpotTickets > 0) {
+      if (now < jackpotNextAllowedAt(caller, gameId)) {
+        jackpotTickets := 0; jackpotLabelsOut := ["jackpot_wait"];
+      } else {
+        jackpotLastWin := Trie.put(jackpotLastWin, jackpotWaitKey(caller, gameId), Text.equal, now).0;
+      };
+    };
     if (acHoldAbove > 0 and jackpotTickets > acHoldAbove) {
       recordFlag(caller, gameId, score, acElapsedMs, "large jackpot held for review", jackpotTickets);
       jackpotTickets := 0;

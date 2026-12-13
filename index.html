@@ -1788,7 +1788,7 @@ window.addEventListener('message', (e) => {
 <div style='font-size:.75rem;font-weight:800;color:#22c55e;letter-spacing:2px;margin:20px 0 10px;text-shadow:0 0 10px rgba(34,197,94,.3)'>GAMES</div>
 
 <div class='faq-item'><button class='faq-q' onclick='toggleFaq(this)'>How do games work?</button><div class='faq-a'>Games run in your browser inside the arcade. In ticket games, each 1-Token payment buys one run: when the run ends, press Submit Score and your score sets your Ticket payout from that game's prize pool (up to 7 Tickets per run, more with a jackpot). Game sessions last up to 2 hours. Higher scores = more Tickets. Each game has its own prize pool, funded by the Tokens players spend on it.</div></div>
-<div class='faq-item'><button class='faq-q' onclick='toggleFaq(this)'>What are jackpots?</button><div class='faq-a'>Some ticket games have score jackpots: extra Tickets for reaching a high score or setting a new record, paid from that game's prize pool. <b>Jackpots are paid only to DAO members</b>, meaning anyone with at least 1 Voting Power (a Voting Power Badge from the Prize Booth, or a Dev/Artist Contributor badge). Everyone else still earns the normal Tickets for their score, and the arcade tells you when a score would have won a jackpot.</div></div>
+<div class='faq-item'><button class='faq-q' onclick='toggleFaq(this)'>What are jackpots?</button><div class='faq-a'>Some ticket games have score jackpots: extra Tickets for reaching a high score or setting a new record, paid from that game's prize pool. <b>Jackpots are paid only to DAO members</b>, meaning anyone with at least 1 Voting Power (a Voting Power Badge from the Prize Booth, or a Dev/Artist Contributor badge). Everyone else still earns the normal Tickets for their score, and the arcade tells you when a score would have won a jackpot. Each player can win <b>one jackpot per game every 3 days</b>; a jackpot score inside that wait still pays its normal Tickets.</div></div>
 
 <div class='faq-item'><button class='faq-q' onclick='toggleFaq(this)'>Do my saves carry over between sessions?</button><div class='faq-a'>In non-ticket games and The Back, yes: games that support checkpoints save your progress to your account, so you can come back tomorrow and pick up where you left off on any device you log into. Ticket games have no saved spots: every paid run starts fresh, so a run's score always comes from that run alone.</div></div>
 
@@ -4121,6 +4121,7 @@ function showJackpotPopup(msg,type){
     title:String(msg.title||'JACKPOT!'),
     body:String(msg.body||''),
     detail:String(msg.detail||''),
+    plainDetail:!!msg.plainDetail,
     cta:String(msg.cta||'Click anywhere to continue')
   }:{
     title:'JACKPOT',
@@ -4134,7 +4135,7 @@ function showJackpotPopup(msg,type){
   overlay.innerHTML=`<div style='text-align:center;animation:fadeIn .5s ease'>
     <div style='font-size:4rem;margin-bottom:16px;animation:pulse 1.5s infinite'>${escHtml(content.title)}</div>
     <div style='font-size:1.5rem;color:${color};font-weight:700;letter-spacing:2px;text-shadow:0 0 20px ${color}40;margin-bottom:12px'>${escHtml(content.body)}</div>
-    ${content.detail?`<div style='font-size:.9rem;color:#9dd6ff;margin-bottom:10px'>Tier/source: ${escHtml(content.detail)}</div>`:''}
+    ${content.detail?`<div style='font-size:.9rem;color:#9dd6ff;margin-bottom:10px'>${content.plainDetail?'':'Tier/source: '}${escHtml(content.detail)}</div>`:''}
     <div style='font-size:.8rem;color:var(--muted);margin-top:20px'>${escHtml(content.cta)}</div>
   </div>`;
   document.body.appendChild(overlay);
@@ -6860,7 +6861,7 @@ function backendIdl({IDL}){
     adminDeleteForumThread:IDL.Func([IDL.Text],[Result],[]),
     adminDeleteForumReply:IDL.Func([IDL.Text,IDL.Text],[Result],[]),
     convertDepositToTokens:IDL.Func([IDL.Nat],[IDL.Variant({ok:IDL.Nat,err:IDL.Text})],[]),
-    getMuteStatus:IDL.Func([IDL.Principal],[IDL.Int],['query']),adminSetMute:IDL.Func([IDL.Principal,IDL.Nat],[Result],[]),adminRestoreHoleSubmission:IDL.Func([IDL.Text],[Result],[]),adminSetGameRunKey:IDL.Func([IDL.Text,IDL.Text],[IDL.Variant({ok:IDL.Text,err:IDL.Text})],[]),adminGetGameRunKey:IDL.Func([IDL.Text],[IDL.Opt(IDL.Text)],['query']),gameHasRunCheck:IDL.Func([IDL.Text],[IDL.Bool],['query']),getMyRunNonce:IDL.Func([IDL.Text],[IDL.Opt(IDL.Text)],['query']),adminSetGameAntiCheat:IDL.Func([IDL.Text,IDL.Nat,IDL.Nat,IDL.Nat],[IDL.Variant({ok:IDL.Text,err:IDL.Text})],[]),getGameAntiCheat:IDL.Func([IDL.Text],[IDL.Nat,IDL.Nat,IDL.Nat],['query']),adminGetFlaggedScores:IDL.Func([],[IDL.Vec(IDL.Record({id:IDL.Nat,player:IDL.Principal,gameId:IDL.Text,score:IDL.Nat,elapsedMs:IDL.Nat,reason:IDL.Text,heldJackpot:IDL.Nat,status:IDL.Text,at:IDL.Int}))],['query']),adminResolveFlaggedScore:IDL.Func([IDL.Nat,IDL.Bool],[IDL.Variant({ok:IDL.Text,err:IDL.Text})],[]),adminDeleteProposal:IDL.Func([IDL.Text],[IDL.Variant({ok:IDL.Text,err:IDL.Text})],[]),adminSetProposalImportant:IDL.Func([IDL.Text,IDL.Bool],[IDL.Variant({ok:IDL.Text,err:IDL.Text})],[]),getImportantProposalIds:IDL.Func([],[IDL.Vec(IDL.Text)],['query']),adminVetoProposal:IDL.Func([IDL.Text,IDL.Text],[Result],[]),adminSetBindingTestMode:IDL.Func([IDL.Nat,IDL.Nat],[Result],[]),adminTestEndProposalVoting:IDL.Func([IDL.Text],[Result],[]),getBindingSettings:IDL.Func([],[IDL.Record({quorum:IDL.Nat,timelockNs:IDL.Int,crownedCount:IDL.Nat,proposalCap:IDL.Nat,totalCap:IDL.Nat})],['query']),createProposalV2:IDL.Func([IDL.Text,IDL.Text,IDL.Text,IDL.Text,IDL.Vec(IDL.Text),IDL.Vec(IDL.Text),IDL.Text],[Result],[]),getProposalMetas:IDL.Func([],[IDL.Vec(IDL.Tuple(IDL.Text,IDL.Record({kind:IDL.Text,choices:IDL.Vec(IDL.Text),choiceTotals:IDL.Vec(IDL.Nat),target:IDL.Text,voterCount:IDL.Nat,execStatus:IDL.Text,executeAfter:IDL.Int})))],['query']),createProposal:IDL.Func([IDL.Text,IDL.Text,IDL.Text,IDL.Text,IDL.Vec(IDL.Text),IDL.Text],[Result],[]),
+    getMuteStatus:IDL.Func([IDL.Principal],[IDL.Int],['query']),adminSetMute:IDL.Func([IDL.Principal,IDL.Nat],[Result],[]),adminRestoreHoleSubmission:IDL.Func([IDL.Text],[Result],[]),adminSetGameRunKey:IDL.Func([IDL.Text,IDL.Text],[IDL.Variant({ok:IDL.Text,err:IDL.Text})],[]),adminGetGameRunKey:IDL.Func([IDL.Text],[IDL.Opt(IDL.Text)],['query']),gameHasRunCheck:IDL.Func([IDL.Text],[IDL.Bool],['query']),getMyJackpotWait:IDL.Func([IDL.Text],[IDL.Int],['query']),getMyRunNonce:IDL.Func([IDL.Text],[IDL.Opt(IDL.Text)],['query']),adminSetGameAntiCheat:IDL.Func([IDL.Text,IDL.Nat,IDL.Nat,IDL.Nat],[IDL.Variant({ok:IDL.Text,err:IDL.Text})],[]),getGameAntiCheat:IDL.Func([IDL.Text],[IDL.Nat,IDL.Nat,IDL.Nat],['query']),adminGetFlaggedScores:IDL.Func([],[IDL.Vec(IDL.Record({id:IDL.Nat,player:IDL.Principal,gameId:IDL.Text,score:IDL.Nat,elapsedMs:IDL.Nat,reason:IDL.Text,heldJackpot:IDL.Nat,status:IDL.Text,at:IDL.Int}))],['query']),adminResolveFlaggedScore:IDL.Func([IDL.Nat,IDL.Bool],[IDL.Variant({ok:IDL.Text,err:IDL.Text})],[]),adminDeleteProposal:IDL.Func([IDL.Text],[IDL.Variant({ok:IDL.Text,err:IDL.Text})],[]),adminSetProposalImportant:IDL.Func([IDL.Text,IDL.Bool],[IDL.Variant({ok:IDL.Text,err:IDL.Text})],[]),getImportantProposalIds:IDL.Func([],[IDL.Vec(IDL.Text)],['query']),adminVetoProposal:IDL.Func([IDL.Text,IDL.Text],[Result],[]),adminSetBindingTestMode:IDL.Func([IDL.Nat,IDL.Nat],[Result],[]),adminTestEndProposalVoting:IDL.Func([IDL.Text],[Result],[]),getBindingSettings:IDL.Func([],[IDL.Record({quorum:IDL.Nat,timelockNs:IDL.Int,crownedCount:IDL.Nat,proposalCap:IDL.Nat,totalCap:IDL.Nat})],['query']),createProposalV2:IDL.Func([IDL.Text,IDL.Text,IDL.Text,IDL.Text,IDL.Vec(IDL.Text),IDL.Vec(IDL.Text),IDL.Text],[Result],[]),getProposalMetas:IDL.Func([],[IDL.Vec(IDL.Tuple(IDL.Text,IDL.Record({kind:IDL.Text,choices:IDL.Vec(IDL.Text),choiceTotals:IDL.Vec(IDL.Nat),target:IDL.Text,voterCount:IDL.Nat,execStatus:IDL.Text,executeAfter:IDL.Int})))],['query']),createProposal:IDL.Func([IDL.Text,IDL.Text,IDL.Text,IDL.Text,IDL.Vec(IDL.Text),IDL.Text],[Result],[]),
     castVote:IDL.Func([IDL.Text,IDL.Text],[Result],[]),
     getVotingPower:IDL.Func([IDL.Principal],[IDL.Nat],['query']),
     getGamerExperience:IDL.Func([IDL.Principal],[IDL.Nat],['query']),
@@ -17346,7 +17347,11 @@ async function endArcadeGame(gameId,score){
     if(jackpotTickets>0){
       showJackpotPopup(formatTicketJackpotPopupContent(jackpotTierLabels,totalTickets),'ticket');
     } else if(jackpotTierLabels.includes('dao_members_only')){
-      showJackpotPopup({title:'JACKPOT SCORE!',body:'Jackpots are for DAO members',detail:'Get a Voting Power Badge at the Prize Booth to win jackpots like this one.',cta:'Click anywhere to continue'},'ticket');
+      showJackpotPopup({title:'JACKPOT SCORE!',body:'Jackpots are for DAO members',detail:'Get a Voting Power Badge at the Prize Booth to win jackpots like this one.',plainDetail:true,cta:'Click anywhere to continue'},'ticket');
+    } else if(jackpotTierLabels.includes('jackpot_wait')){
+      let when='';
+      try{ const next=Number(await be.getMyJackpotWait(gameId))/1e6; if(next>Date.now()) when=' You can win the next one from '+new Date(next).toLocaleString()+'.'; }catch(_){ }
+      showJackpotPopup({title:'JACKPOT SCORE!',body:'One jackpot per game every 3 days',detail:'You already won a jackpot on this game in the last 3 days, so this run paid its normal Tickets.'+when,plainDetail:true,cta:'Click anywhere to continue'},'ticket');
     }
     return {tickets:totalTickets,totalTickets,baseTickets,jackpotTickets,newRecord,jackpotTierLabels,jackpotUncappedTickets,jackpotCapped};
   }catch(e){
