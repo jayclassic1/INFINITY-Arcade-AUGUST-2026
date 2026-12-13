@@ -9724,7 +9724,8 @@ persistent actor ArcadeBackend {
     #ok(badge.id)
   };
 
-  let VP_BADGE_COSTS : [Nat] = [100, 500, 1000, 2000, 2500, 3000, 3500, 4000, 5000, 10000];
+  let VP_BADGE_COSTS : [Nat] = [100, 500, 1000, 2000, 2500, 3000, 3500, 4000, 5000, 10000]; // superseded: kept only so the stored value still has a home
+  transient let VP_BADGE_TICKET_COSTS : [Nat] = [1, 500, 1000, 2000, 2500, 3000, 3500, 4000, 5000, 10000];
 
   func vpBadgeCountOf(owner : Principal) : Nat {
     var count = 0;
@@ -9740,7 +9741,7 @@ persistent actor ArcadeBackend {
     if (isAdmin(msg.caller)) return #err("Admin accounts don't hold Voting Power Badges");
     let owned = vpBadgeCountOf(msg.caller);
     if (owned >= 10) return #err("All 10 Voting Power Badges already owned");
-    let cost = VP_BADGE_COSTS[owned];
+    let cost = VP_BADGE_TICKET_COSTS[owned];
     let balance = getTicketBalance(msg.caller);
     if (balance < cost) return #err("Not enough tickets. This badge costs " # Nat.toText(cost) # " Tickets. Have " # Nat.toText(balance));
     tickets.put(msg.caller, balance - cost);
