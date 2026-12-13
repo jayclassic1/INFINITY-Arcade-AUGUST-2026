@@ -3114,7 +3114,7 @@ function renderProfileView(){
     const devBtn=qs('profileDevDashBtn');
     if(devBtn) userHasSubmittedGames().then(h=>{ if(alive()) devBtn.style.display=h?'block':'none'; }).catch(()=>{});
     const royBtn=qs('profileRoyaltiesBtn');
-    if(royBtn) Promise.all([getUserBadgeTypes().catch(()=>[]),userHasSubmittedGames()]).then(([bt,hasGames])=>{
+    if(royBtn) Promise.all([getUserBadgeTypes().catch(()=>[]),userHasEarningsAccess()]).then(([bt,hasGames])=>{
       const t=Array.isArray(bt)?bt:[];
       if(alive()) royBtn.style.display=(hasGames||t.includes('artist-contributor')||t.includes('dev-contributor'))?'block':'none';
     }).catch(()=>{});
@@ -4291,7 +4291,7 @@ function openWalletPanel(){
   }
   const roySection=document.getElementById('walletRoyaltiesSection');
   if(roySection){
-    Promise.all([getUserBadgeTypes().catch(()=>[]),userHasSubmittedGames()]).then(([badgeTypes,hasGames])=>{
+    Promise.all([getUserBadgeTypes().catch(()=>[]),userHasEarningsAccess()]).then(([badgeTypes,hasGames])=>{
       const bt=Array.isArray(badgeTypes)?badgeTypes:[];
       const hasRoyaltyRole=hasGames||bt.includes('artist-contributor')||bt.includes('dev-contributor');
       roySection.style.display=hasRoyaltyRole?'block':'none';
@@ -8684,6 +8684,21 @@ async function refreshGameCache(){await getSubmissionsAsync();}
 // Session #3: creator-only UI (Wallet/Profile dev + royalty sections) used to read the game cache
 // synchronously, so it stayed hidden whenever the cache hadn't been loaded yet (e.g. Wallet opened
 // before visiting Showroom/The Back). This loads the list on demand before deciding.
+// Earnings stays reachable for an owner of games, the maker of a game that has since changed
+// hands, and anyone with game, NFT or tip earnings still waiting to be claimed.
+async function userHasEarningsAccess(){
+  if(await userHasSubmittedGames()) return true;
+  if(!S.connected||!S.principalText||!S.principal) return false;
+  const me=S.principalText;
+  for(const maker of _gameMakers.values()){ if(maker===me) return true; }
+  try{
+    const be=await getBackendActor();
+    const [bd,tips]=await Promise.all([be.getClaimableEarningsBreakdown(S.principal).catch(()=>null), be.getTipEarningsBalanceOf(S.principal).catch(()=>0n)]);
+    if(bd&&(Number(bd.gameCreatorEarningsE8s)>0||Number(bd.nftSellerEarningsE8s)>0||Number(bd.refundE8s)>0)) return true;
+    if(Number(tips)>0) return true;
+  }catch(_){ }
+  return false;
+}
 async function userHasSubmittedGames(){
   if(isAdmin()) return true;
   if(!S.connected||!S.principalText) return false;
